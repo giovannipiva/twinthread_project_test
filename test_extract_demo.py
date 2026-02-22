@@ -1,0 +1,173 @@
+"""
+Demo script to show the enhanced extraction workflow
+This simulates the user experience without requiring actual API calls
+"""
+
+def demo_extraction_workflow():
+    print("\n=== TWINTHREAD DATA EXTRACTOR (DEMO MODE) ===\n")
+    print("This demo shows the enhanced workflow with alarm extraction.\n")
+
+    # Step 1: Authentication (simulated)
+    print("=" * 60)
+    print("STEP 1: Authentication")
+    print("=" * 60)
+    print("Username (default: giovanni.piva@se.com): [ENTER]")
+    print("Password: ********")
+    print("✓ Authenticating...")
+    print("✓ Authentication successful!\n")
+
+    # Step 2: Choose extraction mode
+    print("=" * 60)
+    print("STEP 2: Choose Extraction Mode")
+    print("=" * 60)
+    print("--- Extraction Mode ---")
+    print("1. Datapoints only")
+    print("2. Alarms only")
+    print("3. Both datapoints and alarms")
+    print("\nSelect option (1, 2, or 3, default 1): 3")
+    print("✓ Selected: Both datapoints and alarms\n")
+
+    # Step 3: ALARM EXTRACTION
+    print("=" * 60)
+    print("STEP 3: ALARM EXTRACTION")
+    print("=" * 60)
+    print("\n=== ALARM EXTRACTION ===")
+
+    print("\nSelect time range for alarms:")
+    print("--- Time Selection ---")
+    print("1. Last N Hours")
+    print("2. Specific Date/Time Range")
+    print("Select option (1 or 2, default 1): 1")
+    print("\nEnter hours (e.g., 0.5, 24) [default: 1]: 24")
+    print("✓ Time range: Last 24 hours\n")
+
+    print("--- Alarm Status Filter ---")
+    print("1. All alarms")
+    print("2. Active alarms only")
+    print("3. Inactive alarms only")
+    print("Select option (1, 2, or 3, default 1): 2")
+    print("✓ Filter: Active alarms only\n")
+
+    print("Fetching alarms from 2025-01-14T10:30:00.000Z to 2025-01-15T10:30:00.000Z...")
+    print("Batch 1: Fetched 1000 alerts (1000 new, 1000 total)")
+    print("Batch 2: Fetched 1000 alerts (998 new, 1998 total)")
+    print("Batch 3: Fetched 543 alerts (543 new, 2541 total)")
+    print("No more alerts to fetch (batch 4)")
+    print("\n✓ SUCCESS! 2541 alarms saved to alarms_20250115_103045.csv\n")
+
+    print("Sample alarm data columns:")
+    print("  - alertId: 123456")
+    print("  - type: HVAC Temperature Alert")
+    print("  - message: DFW-1-1A1-HVAC-01, Temperature Exceeded Threshold")
+    print("  - startTime: 2025-01-15T08:23:15.123Z")
+    print("  - status: Active")
+    print("  - priority: High")
+    print("  - ...and more metadata\n")
+
+    # Step 4: DATAPOINT EXTRACTION
+    print("=" * 60)
+    print("STEP 4: DATAPOINT EXTRACTION")
+    print("=" * 60)
+    print("\n=== DATAPOINT EXTRACTION ===")
+
+    print("\nFetching assets (scanning organizations 1-10)...")
+    print("Processed organization 1 - Status: 200")
+    print("Processed organization 2 - Status: 200")
+    print("...")
+    print("Processed organization 10 - Status: 200")
+    print("\nTotal Assets Found: 1523\n")
+
+    print("--- Select Sites ---")
+    print("1. DFW")
+    print("2. IAD")
+    print("3. MXP")
+    print("4. PHX")
+    print("5. RDU")
+    print("6. TEST")
+    print("7. YYZ")
+    print("Select (comma-separated numbers, 'all', or enter to skip): 6")
+    print("-> 45 assets remaining.\n")
+
+    print("--- Select Buildings ---")
+    print("1. 1")
+    print("Select (comma-separated numbers, 'all', or enter to skip): 1")
+    print("-> 45 assets remaining.\n")
+
+    print("--- Select Data Halls ---")
+    print("1. 1")
+    print("2. 2")
+    print("Select (comma-separated numbers, 'all', or enter to skip): all")
+    print("-> 45 assets remaining.\n")
+
+    print("--- Select Power Centers ---")
+    print("1. A1")
+    print("2. A2")
+    print("3. B1")
+    print("Select (comma-separated numbers, 'all', or enter to skip): 1")
+    print("-> 15 assets remaining.\n")
+
+    print("--- Select Asset Descriptions ---")
+    print("1. CRAC")
+    print("2. PDU")
+    print("3. UPS")
+    print("Select (comma-separated numbers, 'all', or enter to skip): 3")
+    print("-> 5 assets remaining.\n")
+
+    print("Fetching properties for 5 selected assets...")
+    print("Completed in 0.82 seconds")
+    print("Properties discovered: 247\n")
+
+    print("--- Select Properties to Extract ---")
+    print("1. Input Voltage")
+    print("2. Output Voltage")
+    print("3. Battery Level")
+    print("4. Load Percentage")
+    print("5. Temperature")
+    print("...and 242 more")
+    print("Select (comma-separated numbers, 'all', or enter to skip): 1,2,4")
+    print("Targeting 15 datapoints.\n")
+
+    print("Select time range for datapoints:")
+    print("--- Time Selection ---")
+    print("1. Last N Hours")
+    print("2. Specific Date/Time Range")
+    print("Select option (1 or 2, default 1): 1")
+    print("Enter hours (e.g., 0.5, 24) [default: 1]: 1")
+    print("Extracting data from 2025-01-15 09:30:00 to 2025-01-15 10:30:00 (UTC)...\n")
+
+    print("--- Frequency Selection ---")
+    print("1. Raw (Default, MaxPoints=5000)")
+    print("2. 1 Minute")
+    print("3. 15 Minutes")
+    print("4. 1 Hour")
+    print("5. Custom (Enter number of points)")
+    print("Select option (1-5, default 1): 2")
+    print("Calculated MaxPoints: 60\n")
+
+    print("Starting extraction for 15 properties...")
+    print("  -> 6504/92870: Returned 60 points")
+    print("  -> 6504/92871: Returned 60 points")
+    print("  -> 6505/92870: Returned 60 points")
+    print("  -> 6505/92871: Returned 60 points")
+    print("  ...extracting remaining 11 properties")
+    print("\n✓ SUCCESS! Data saved to datapoints_20250115_103210.csv\n")
+
+    print("Sample datapoint data:")
+    print("  AssetId  | AssetName        | PropertyId | Property       | Timestamp           | Value")
+    print("  6504     | TEST-1-1A1-UPS-1 | 92870      | Input Voltage  | 2025-01-15 09:31:00 | 230.5")
+    print("  6504     | TEST-1-1A1-UPS-1 | 92870      | Input Voltage  | 2025-01-15 09:32:00 | 231.2")
+    print("  6504     | TEST-1-1A1-UPS-1 | 92871      | Output Voltage | 2025-01-15 09:31:00 | 229.8")
+    print("  ...900 total records\n")
+
+    # Summary
+    print("=" * 60)
+    print("EXTRACTION COMPLETE!")
+    print("=" * 60)
+    print("\nFiles created:")
+    print("  1. alarms_20250115_103045.csv     (2,541 alarms)")
+    print("  2. datapoints_20250115_103210.csv (900 datapoints)")
+    print("\nBoth files are ready for analysis in Excel, Python, or your preferred tool.")
+    print("\n" + "=" * 60)
+
+if __name__ == "__main__":
+    demo_extraction_workflow()

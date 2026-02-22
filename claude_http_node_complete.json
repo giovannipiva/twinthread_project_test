@@ -1,0 +1,42 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "none",
+        "sendQuery": false,
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_ANTHROPIC_API_KEY_HERE"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 2000,\n  \"temperature\": 0.7,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Analizza questo allarme e fornisci una diagnosi dettagliata:\\n\\n**Allarme:** {{ $json.name || $json.message }}\\n**Descrizione:** {{ $json.description || $json.messageText }}\\n**Tipo:** {{ $json.type }}\\n**Priorità:** {{ $json.priorityName }}\\n**Asset:** {{ $json.name }}\\n**Durata:** {{ $json.duration }} minuti\\n**Data inizio:** {{ $json.startTime }}\\n**Data fine:** {{ $json.endTime }}\\n\\n**Contesto RAG (se disponibile):**\\n{{ $json.ragContext || 'Nessun contesto aggiuntivo trovato' }}\\n\\nFornisci:\\n1. Causa probabile del problema\\n2. Impatto sul sistema\\n3. Azioni raccomandate\\n4. Urgenza dell'intervento\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "name": "Claude AI Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        400
+      ],
+      "id": "claude-http-complete"
+    }
+  ],
+  "connections": {}
+}

@@ -1,0 +1,441 @@
+{
+  "name": "HVAC Alarm Analyzer v2 (Enhanced RAG + Datapoints)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "giovanni.piva@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Lapolapo79!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "auth-token",
+      "name": "Get Twinthread Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Organization/ListAssets",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"organizationID\": 1}",
+        "options": {}
+      },
+      "id": "fetch-assets",
+      "name": "Fetch All Assets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 400],
+      "notes": "Fetch assets from Org 1-10 to build asset map"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build Asset Cache Map: {machineName: {assetId, properties}}\nconst token = $('Get Twinthread Token').item.json.access_token;\nconst allAssets = [];\nconst assetMap = {};\n\n// Fetch from multiple organizations\nfor (let orgId = 1; orgId <= 10; orgId++) {\n  try {\n    const response = await fetch('https://ttappusw.insight.connect.aveva.com/api/Organization/ListAssets', {\n      method: 'POST',\n      headers: {\n        'Authorization': `Bearer ${token}`,\n        'Content-Type': 'application/json'\n      },\n      body: JSON.stringify({organizationID: orgId})\n    });\n    \n    if (response.ok) {\n      const assets = await response.json();\n      if (Array.isArray(assets)) {\n        assets.forEach(asset => {\n          const friendlyId = asset.friendlyId;\n          assetMap[friendlyId] = {\n            assetId: asset.assetId,\n            description: asset.description,\n            friendlyId: friendlyId,\n            organizationID: orgId\n          };\n          allAssets.push(asset);\n        });\n      }\n    }\n  } catch (err) {\n    console.log(`Org ${orgId} failed: ${err.message}`);\n  }\n}\n\nconsole.log(`Built asset map with ${Object.keys(assetMap).length} assets`);\n\nreturn {\n  json: {\n    assetMap: assetMap,\n    totalAssets: allAssets.length,\n    buildTime: new Date().toISOString()\n  }\n};"
+      },
+      "id": "build-asset-cache",
+      "name": "Build Asset Cache Map",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 400],
+      "notes": "Creates fast lookup: machineName -> assetId"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"StartTime\": \"{{ $now.minus({hours: 12}).toISO() }}\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"MaxAlerts\": 1000,\n  \"IsPaginated\": true,\n  \"Skip\": 0,\n  \"Status\": null\n}",
+        "options": {}
+      },
+      "id": "fetch-alarms",
+      "name": "Fetch Last 12h Alarms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse alerts from API response\nconst data = $input.item.json;\nconst alerts = data?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{ json: { message: 'No alarms found', alarm_count: 0 } }];\n}\n\nreturn alerts.map(alert => ({ json: alert }));"
+      },
+      "id": "parse-alerts",
+      "name": "Parse Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "HVAC"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "AC-"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Cooling"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Temperature"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "filter-hvac",
+      "name": "Filter HVAC Alarms",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Impacted Machine Name from Alarm\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const message = item.json.message || item.json.name || item.json.type || '';\n  \n  // Extract machine name (everything before first comma)\n  const machineName = message.split(',')[0].trim();\n  \n  // Validate against site naming pattern\n  const sitePattern = /^[A-Z]{3}-\\d+-\\w+-Cont-HVAC-AC-\\d+$/;\n  const isValidMachine = sitePattern.test(machineName);\n  \n  // Parse machine components\n  const parts = machineName.split('-');\n  const site = parts[0] || 'UNKNOWN';\n  const building = parts[1] || 'UNKNOWN';\n  const dataHall = parts[2] || 'UNKNOWN';\n  \n  results.push({\n    json: {\n      ...item.json,\n      impactedMachine: isValidMachine ? machineName : 'UNKNOWN',\n      isValidMachine: isValidMachine,\n      site: site,\n      building: building,\n      dataHall: dataHall,\n      originalMessage: message\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "extract-machine",
+      "name": "Extract Impacted Machine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 400],
+      "notes": "NEW: Extracts machine name from alarm (e.g., IAD-1-1E-Cont-HVAC-AC-3)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lookup Asset ID from Cache\nconst assetCache = $('Build Asset Cache Map').item.json.assetMap;\nconst machineName = $json.impactedMachine;\n\n// Try exact match first\nlet assetInfo = assetCache[machineName];\n\n// If not found, try fuzzy match (remove trailing parts)\nif (!assetInfo && machineName !== 'UNKNOWN') {\n  const baseName = machineName.split('-').slice(0, -1).join('-');\n  const matches = Object.keys(assetCache).filter(key => key.startsWith(baseName));\n  \n  if (matches.length > 0) {\n    assetInfo = assetCache[matches[0]];\n    console.log(`Fuzzy matched: ${machineName} -> ${matches[0]}`);\n  }\n}\n\nif (!assetInfo) {\n  return {\n    json: {\n      ...$json,\n      assetId: null,\n      assetFound: false,\n      error: 'Asset not found in cache'\n    }\n  };\n}\n\nreturn {\n  json: {\n    ...$json,\n    assetId: assetInfo.assetId,\n    assetDescription: assetInfo.description,\n    assetFound: true\n  }\n};"
+      },
+      "id": "lookup-asset",
+      "name": "Lookup Asset ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2000, 400],
+      "notes": "NEW: Fast lookup from cached asset map"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.assetFound }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-asset-found",
+      "name": "Asset Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2220, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"assetId\": {{ $json.assetId }} }",
+        "options": {}
+      },
+      "id": "fetch-properties",
+      "name": "Fetch Asset Properties",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2440, 280],
+      "notes": "NEW: Get list of sensors/properties for this machine"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate 3-hour window before alert\nconst alertTime = new Date($json.startTime);\nconst startTime = new Date(alertTime.getTime() - 3 * 60 * 60 * 1000); // -3 hours\nconst endTime = alertTime;\n\n// Extract property IDs\nconst properties = $('Fetch Asset Properties').item.json;\nconst propertyIds = properties.map(p => p.propertyId).slice(0, 10); // Limit to 10 sensors\n\nreturn {\n  json: {\n    ...$json,\n    datapointStartTime: startTime.toISOString(),\n    datapointEndTime: endTime.toISOString(),\n    propertyIds: propertyIds,\n    maxPoints: 12, // 3 hours * 4 intervals/hour = 12 points @ 15min\n    summaryType: 'Interpolative'\n  }\n};"
+      },
+      "id": "calc-timewindow",
+      "name": "Calculate Time Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2660, 280],
+      "notes": "NEW: Prepare parameters for 3h datapoint retrieval"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"StartTime\": \"{{ $json.datapointStartTime }}\",\n  \"EndTime\": \"{{ $json.datapointEndTime }}\",\n  \"PropertyList\": {{ $json.propertyIds }},\n  \"MaxPoints\": {{ $json.maxPoints }},\n  \"SummaryType\": \"{{ $json.summaryType }}\"\n}",
+        "options": {}
+      },
+      "id": "fetch-datapoints",
+      "name": "Fetch 3h Datapoints (15min)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2880, 280],
+      "notes": "NEW: Retrieve historical sensor data before alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Analyze Datapoint Trends\nconst datapoints = $input.item.json;\n\nif (!Array.isArray(datapoints) || datapoints.length === 0) {\n  return {\n    json: {\n      ...$json,\n      datapointAnalysis: 'No historical data available',\n      hasTrends: false\n    }\n  };\n}\n\nconst analysis = {\n  sensors: [],\n  anomalies: [],\n  summary: ''\n};\n\n// Analyze each sensor\ndatapoints.forEach(sensor => {\n  const values = sensor.Values || [];\n  if (values.length === 0) return;\n  \n  const numericValues = values.map(v => v.Value).filter(v => typeof v === 'number');\n  if (numericValues.length === 0) return;\n  \n  // Calculate statistics\n  const avg = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;\n  const min = Math.min(...numericValues);\n  const max = Math.max(...numericValues);\n  const latest = numericValues[numericValues.length - 1];\n  const trend = latest > avg ? 'increasing' : 'decreasing';\n  \n  // Detect anomalies (simple threshold check)\n  const stdDev = Math.sqrt(numericValues.map(v => Math.pow(v - avg, 2)).reduce((a,b) => a+b, 0) / numericValues.length);\n  const isAnomalous = Math.abs(latest - avg) > 2 * stdDev;\n  \n  const sensorAnalysis = {\n    propertyId: sensor.PropertyId,\n    propertyName: sensor.PropertyName || `Property ${sensor.PropertyId}`,\n    average: avg.toFixed(2),\n    min: min.toFixed(2),\n    max: max.toFixed(2),\n    latest: latest.toFixed(2),\n    trend: trend,\n    isAnomalous: isAnomalous,\n    datapoints: numericValues.length\n  };\n  \n  analysis.sensors.push(sensorAnalysis);\n  \n  if (isAnomalous) {\n    analysis.anomalies.push(`${sensorAnalysis.propertyName}: ${trend} (${latest.toFixed(2)} vs avg ${avg.toFixed(2)})`);\n  }\n});\n\n// Generate summary\nanalysis.summary = `Analyzed ${analysis.sensors.length} sensors over 3 hours. `;\nif (analysis.anomalies.length > 0) {\n  analysis.summary += `Found ${analysis.anomalies.length} anomalies: ${analysis.anomalies.join('; ')}.`;\n} else {\n  analysis.summary += 'No significant anomalies detected.';\n}\n\nreturn {\n  json: {\n    ...$json,\n    datapointAnalysis: analysis,\n    hasTrends: true,\n    analyzedAt: new Date().toISOString()\n  }\n};"
+      },
+      "id": "analyze-trends",
+      "name": "Analyze Datapoint Trends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3100, 280],
+      "notes": "NEW: Statistical analysis of sensor trends"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:6333/collections/hvac_docs/points/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"vector\": {{ $json.embeddings }},\n  \"limit\": 5,\n  \"with_payload\": true\n}",
+        "options": {}
+      },
+      "id": "qdrant-rag",
+      "name": "Qdrant RAG Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3320, 400],
+      "notes": "IMPROVED: Vector search in Qdrant (replace Pinecone)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_ANTHROPIC_API_KEY_HERE"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 4096,\n  \"temperature\": 0.3,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are an expert HVAC diagnostics engineer specializing in datacenter cooling systems.\\n\\n**ALARM INFORMATION:**\\nMachine: {{ $json.impactedMachine }}\\nSite: {{ $json.site }}\\nAlert Type: {{ $json.type }}\\nMessage: {{ $json.message }}\\nPriority: {{ $json.priorityName }}\\nAlert Start: {{ $json.startTime }}\\nDuration: {{ $json.duration }} minutes\\n\\n**HISTORICAL DATA (3 hours before alert):**\\n{{ JSON.stringify($json.datapointAnalysis, null, 2) }}\\n\\n**RELEVANT TECHNICAL DOCUMENTATION:**\\n{{ $('Qdrant RAG Search').item.json.result }}\\n\\n**ANALYSIS REQUIRED:**\\n\\n1. **Root Cause Identification:**\\n   - What is the most likely technical cause?\\n   - Which component likely failed or degraded?\\n   - Correlate datapoint trends with alarm type\\n\\n2. **Impact Assessment:**\\n   - Severity: [Low/Medium/High/Critical]\\n   - Affected systems/zones\\n   - Risk of escalation\\n\\n3. **Recommended Actions:**\\n   - Immediate steps (next 1 hour)\\n   - Short-term fixes (next 24 hours)\\n   - Long-term preventive measures\\n\\n4. **Diagnostic Confidence:**\\n   - Confidence level: [%]\\n   - Additional data needed (if any)\\n\\n**OUTPUT FORMAT:** Provide a clear, structured analysis in English.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "ai-analysis",
+      "name": "AI Root Cause Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3540, 400],
+      "notes": "ENHANCED: Claude analysis with alert + datapoints + RAG context"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format comprehensive report\nconst alarm = $json;\nconst aiResponse = $input.item.json;\n\nconst report = {\n  // Alarm metadata\n  machine: alarm.impactedMachine,\n  site: alarm.site,\n  alertType: alarm.type,\n  message: alarm.message,\n  priority: alarm.priorityName,\n  startTime: alarm.startTime,\n  endTime: alarm.endTime,\n  duration: alarm.duration,\n  \n  // Asset info\n  assetId: alarm.assetId,\n  assetDescription: alarm.assetDescription,\n  \n  // Datapoint analysis\n  historicalDataSummary: alarm.datapointAnalysis?.summary || 'N/A',\n  sensorsAnalyzed: alarm.datapointAnalysis?.sensors?.length || 0,\n  anomaliesDetected: alarm.datapointAnalysis?.anomalies?.length || 0,\n  anomalyDetails: alarm.datapointAnalysis?.anomalies || [],\n  \n  // AI diagnosis\n  aiDiagnosis: aiResponse.content?.[0]?.text || 'Analysis not available',\n  \n  // Metadata\n  analyzedAt: new Date().toISOString(),\n  workflowVersion: 'v2-enhanced'\n};\n\nreturn { json: report };"
+      },
+      "id": "format-report",
+      "name": "Format Comprehensive Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3760, 400]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "save-excel",
+      "name": "Save to Excel",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [3980, 400]
+    }
+  ],
+  "connections": {
+    "Every 12 Hours": {
+      "main": [[{"node": "Get Twinthread Token", "type": "main", "index": 0}]]
+    },
+    "Get Twinthread Token": {
+      "main": [[{"node": "Fetch All Assets", "type": "main", "index": 0}]]
+    },
+    "Fetch All Assets": {
+      "main": [[{"node": "Build Asset Cache Map", "type": "main", "index": 0}]]
+    },
+    "Build Asset Cache Map": {
+      "main": [[{"node": "Fetch Last 12h Alarms", "type": "main", "index": 0}]]
+    },
+    "Fetch Last 12h Alarms": {
+      "main": [[{"node": "Parse Alerts", "type": "main", "index": 0}]]
+    },
+    "Parse Alerts": {
+      "main": [[{"node": "Filter HVAC Alarms", "type": "main", "index": 0}]]
+    },
+    "Filter HVAC Alarms": {
+      "main": [[{"node": "Extract Impacted Machine", "type": "main", "index": 0}]]
+    },
+    "Extract Impacted Machine": {
+      "main": [[{"node": "Lookup Asset ID", "type": "main", "index": 0}]]
+    },
+    "Lookup Asset ID": {
+      "main": [[{"node": "Asset Found?", "type": "main", "index": 0}]]
+    },
+    "Asset Found?": {
+      "main": [
+        [{"node": "Fetch Asset Properties", "type": "main", "index": 0}],
+        []
+      ]
+    },
+    "Fetch Asset Properties": {
+      "main": [[{"node": "Calculate Time Window", "type": "main", "index": 0}]]
+    },
+    "Calculate Time Window": {
+      "main": [[{"node": "Fetch 3h Datapoints (15min)", "type": "main", "index": 0}]]
+    },
+    "Fetch 3h Datapoints (15min)": {
+      "main": [[{"node": "Analyze Datapoint Trends", "type": "main", "index": 0}]]
+    },
+    "Analyze Datapoint Trends": {
+      "main": [[{"node": "Qdrant RAG Search", "type": "main", "index": 0}]]
+    },
+    "Qdrant RAG Search": {
+      "main": [[{"node": "AI Root Cause Analysis", "type": "main", "index": 0}]]
+    },
+    "AI Root Cause Analysis": {
+      "main": [[{"node": "Format Comprehensive Report", "type": "main", "index": 0}]]
+    },
+    "Format Comprehensive Report": {
+      "main": [[{"node": "Save to Excel", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "HVAC",
+      "id": "hvac-tag"
+    },
+    {
+      "name": "Enhanced",
+      "id": "enhanced-tag"
+    }
+  ]
+}

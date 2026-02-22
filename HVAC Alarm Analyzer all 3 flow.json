@@ -1,0 +1,1664 @@
+{
+  "name": "HVAC Alarm Analyzer v2 - FIXED",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-4-5-20251001",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1712,
+        1952
+      ],
+      "id": "90c27f16-5dcc-45a8-bb9c-1a1e67db1312",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "imPBC3hdFoP3WH7g",
+          "name": "Anthropic account"
+        }
+      },
+      "notes": "always in english"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1808,
+        1952
+      ],
+      "id": "75806b28-acde-4797-9a11-80a8d6b8f06d",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2096,
+        1920
+      ],
+      "id": "b5f72efe-3cea-4a9f-9399-b5b87857a449",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "IzifGaAkk3WGzba4",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1712,
+        1744
+      ],
+      "id": "f0be8c6e-66cd-4391-940f-cf00fe5f1b18",
+      "name": "AI Agent Claude"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2096,
+        1760
+      ],
+      "id": "29007c56-0db0-4d43-af8e-bfc29598ef3d",
+      "name": "AI Agent ChatGPT",
+      "notes": "read the data, try to calculate COP vs COPcarnot (0% to 100%). If no enough data set NA."
+    },
+    {
+      "parameters": {
+        "operation": "text"
+      },
+      "id": "dbc7f6f2-bc0e-45ee-9145-03a108354fb6",
+      "name": "Save Report to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        2512,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_ANTHROPIC_API_KEY_HERE"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 2048,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Sei un esperto tecnico HVAC per datacenter.\\n\\nALLARME:\\nMacchina: Test\\nMessaggio: High Temperature Alert\\n\\nDOCUMENTAZIONE:\\nConsulta i manuali BARD per cause comuni di allarmi temperatura.\\n\\nTASK:\\n1. Analizza causa probabile\\n2. Suggerisci azioni immediate\\n3. Indica urgenza (Bassa/Media/Alta)\\n\\nRispondi in ITALIANO.\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "id": "1b3e258a-531a-485f-91a5-26b33e27d9ad",
+      "name": "Claude Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2816,
+        1776
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "8a00a809-4458-4a6f-812a-409731faae2e",
+      "name": "Every 12 Hours1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d8d56821-9db3-43f9-9d89-8c97fd4d2dce",
+      "name": "Initialize Variables1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        1248,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "giovanni.piva@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Lapolapo79!"
+            }
+          ]
+        },
+        "options": {
+          "proxy": ""
+        }
+      },
+      "id": "a04e6a1c-fd42-4992-af86-d0ea61baa570",
+      "name": "Get Twinthread Token1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1456,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token1').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"AlertRulesId\": null,\n  \"AlertTagIds\": [],\n  \"AlertTypeIds\": [],\n  \"AssetClassIds\": [],\n  \"AssetIds\": [],\n  \"AssetModelId\": null,\n  \"AssetTagIds\": [],\n  \"ColumnIds\": [],\n  \"Duration\": \"\",\n  \"EndTime\": \"2026-01-18T11:30:00.000Z\",\n  \"IsAssetActive\": true,\n  \"IsClassAndSearch\": false,\n  \"IsPaginated\": true,\n  \"IsTagAndSearch\": false,\n  \"MaxAlerts\": 1000,\n  \"count\": 1000,\n  \"MaxDuration\": null,\n  \"MinDuration\": null,\n  \"OrganizationId\": null,\n  \"ParentAssetId\": null,\n  \"Priority\": null,\n  \"QueryId\": \"custom\",\n  \"SearchId\": 37,\n  \"SearchText\": \"\",\n  \"ShouldIgnoreIsActive\": true,\n  \"ShouldIncludeInstantAlerts\": false,\n  \"Skip\": 0,\n  \"SortParameters\": [],\n  \"StartTime\": \"2026-01-17T11:30:00.000Z\",\n  \"Status\": null,\n  \"ThreadId\": null,\n  \"UseFavoriteAssets\": false,\n  \"UseV2Time\": null,\n  \"VerificationStatus\": \"None\",\n  \"VisibleFilters\": [\n    \"searchText\",\n    \"timeSelectEventStateId\",\n    \"timeSelectEventTypeId\",\n    \"timeSelectAssetId\",\n    \"isActive\",\n    \"duration\",\n    \"startTime\",\n    \"endTime\"\n  ]\n}\n",
+        "options": {
+          "proxy": "",
+          "timeout": 6000
+        }
+      },
+      "id": "853a6da0-b433-42da-b39c-e32790120e13",
+      "name": "Fetch Last 12h Alarms1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1680,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract alerts from response\nconst data = $input.item.json;\nconst alerts = data?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{ json: { message: 'No alarms found', alarm_count: 0 } }];\n}\n\nreturn alerts.map(alert => ({ json: alert }));"
+      },
+      "id": "ea9920cd-2918-42f8-8f4b-0f8c46edf866",
+      "name": "Parse Alerts1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1904,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "HVAC"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "AC-"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Cooling"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Temperature"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "043e1dec-42c9-4a27-ac64-e194d8b6ab1b",
+      "name": "Filter HVAC Alarms1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        4208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse machine info from alarm message\nconst items = $input.all();\nconst results = [];\n\nconst regex = /(?<site>\\w+)-(?<building>\\d+)-(?<datahall>\\w+)-(?<container>Cont-\\w+)-(?<system>\\w+-\\w+)-(?<machine>AC-\\d+)/;\n\nfor (const item of items) {\n  const message = item.json.message || item.json.type || '';\n  const match = message.match(regex);\n  \n  if (match && match.groups) {\n    results.push({\n      ...item.json,\n      machineInfo: match.groups,\n      site: match.groups.site,\n      building: match.groups.building,\n      datahall: match.groups.datahall,\n      container: match.groups.container,\n      machine: match.groups.machine,\n      fullMachineName: `${match.groups.site}-${match.groups.building}-${match.groups.datahall}-${match.groups.container}-${match.groups.machine}`\n    });\n  } else {\n    // Fallback for alarms without standard naming\n    results.push({\n      ...item.json,\n      machineInfo: null,\n      site: 'UNKNOWN',\n      machine: 'UNKNOWN',\n      fullMachineName: message\n    });\n  }\n}\n\nreturn results.map(r => ({ json: r }));"
+      },
+      "id": "dcad2394-aa33-4695-b2ac-32924a71ed99",
+      "name": "Parse Machine Name1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        4192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyD2xq32uF0SLTOfuO2BinDodxXsmJ0wCps",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Analyze this alarm: {{ $json.name || $json.message }}\"\n    }]\n  }]\n}",
+        "options": {}
+      },
+      "name": "Gemini RAG Query",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3184,
+        4336
+      ],
+      "id": "27dad7b9-bc1b-449d-9089-c2cc8d622946",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2976,
+        4336
+      ],
+      "id": "80790ff7-2257-4ee0-abba-fe21e789881c",
+      "name": "Wait1",
+      "webhookId": "c7bd56c5-ed35-4a28-ac9a-bb578d6f1620"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2672,
+        4192
+      ],
+      "id": "8f63159f-3acd-4432-a036-c527fcd5aca7",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97135a47-462f-428d-946f-baf6621d819d",
+              "name": "analysis",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2912,
+        4176
+      ],
+      "id": "5f4b60e3-80ba-45d2-b2c5-ae28dae49e3e",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        4176
+      ],
+      "id": "7ee31195-b9a9-4c7d-b744-91fd17c17e20",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3408,
+        4176
+      ],
+      "id": "233e61c5-c3bd-490b-b18f-c5f970034ac7",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "25ab4dd3-98f0-49b2-befc-afb119fa96d2",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "giovanni.piva@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Lapolapo79!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0c00c24c-b887-4116-be5c-0e0c01624d3b",
+      "name": "Get Twinthread Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Organization/ListAssets",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"organizationID\": 1}",
+        "options": {}
+      },
+      "id": "217c6b3d-1434-44db-8eaa-61c34c8c0cda",
+      "name": "Fetch All Assets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1456,
+        3680
+      ],
+      "notes": "Fetch assets from Org 1-10 to build asset map"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build Asset Cache Map: {machineName: {assetId, properties}}\nconst token = $('Get Twinthread Token').first().json.access_token;const allAssets = [];\nconst assetMap = {};\n\n// Fetch from multiple organizations\nfor (let orgId = 1; orgId <= 10; orgId++) {\n  try {\n    const response = await fetch('https://ttappusw.insight.connect.aveva.com/api/Organization/ListAssets', {\n      method: 'POST',\n      headers: {\n        'Authorization': `Bearer ${token}`,\n        'Content-Type': 'application/json'\n      },\n      body: JSON.stringify({organizationID: orgId})\n    });\n    \n    if (response.ok) {\n      const assets = await response.json();\n      if (Array.isArray(assets)) {\n        assets.forEach(asset => {\n          const friendlyId = asset.friendlyId;\n          assetMap[friendlyId] = {\n            assetId: asset.assetId,\n            description: asset.description,\n            friendlyId: friendlyId,\n            organizationID: orgId\n          };\n          allAssets.push(asset);\n        });\n      }\n    }\n  } catch (err) {\n    console.log(`Org ${orgId} failed: ${err.message}`);\n  }\n}\n\nconsole.log(`Built asset map with ${Object.keys(assetMap).length} assets`);\n\nreturn {\n  json: {\n    assetMap: assetMap,\n    totalAssets: allAssets.length,\n    buildTime: new Date().toISOString()\n  }\n};"
+      },
+      "id": "2e52e27a-597b-4455-ad2e-2a9e82769d07",
+      "name": "Build Asset Cache Map",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        3680
+      ],
+      "notes": "Creates fast lookup: machineName -> assetId"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"StartTime\": \"{{ $now.minus({hours: 12}).toISO() }}\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"MaxAlerts\": 1000,\n  \"IsPaginated\": true,\n  \"Skip\": 0,\n  \"Status\": null\n}",
+        "options": {}
+      },
+      "id": "c21d5434-b0ad-4737-af9d-6a34155c21d3",
+      "name": "Fetch Last 12h Alarms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse alerts from API response\nconst data = $input.item.json;\nconst alerts = data?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{ json: { message: 'No alarms found', alarm_count: 0 } }];\n}\n\nreturn alerts.map(alert => ({ json: alert }));"
+      },
+      "id": "8edf1da2-ff21-45f4-a436-22ae71f8ce2d",
+      "name": "Parse Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "HVAC"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "AC-"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Cooling"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Temperature"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "be89b132-f838-4f4e-b787-337272ae2afa",
+      "name": "Filter HVAC Alarms",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Impacted Machine Name from Alarm\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const message = item.json.message || item.json.name || item.json.type || '';\n  \n  // Extract machine name (everything before first comma)\n  const machineName = message.split(',')[0].trim();\n  \n  // Validate against site naming pattern\n  const sitePattern = /^[A-Z]{3}-\\d+-\\w+-Cont-HVAC-AC-\\d+$/;\n  const isValidMachine = sitePattern.test(machineName);\n  \n  // Parse machine components\n  const parts = machineName.split('-');\n  const site = parts[0] || 'UNKNOWN';\n  const building = parts[1] || 'UNKNOWN';\n  const dataHall = parts[2] || 'UNKNOWN';\n  \n  results.push({\n    json: {\n      ...item.json,\n      impactedMachine: isValidMachine ? machineName : 'UNKNOWN',\n      isValidMachine: isValidMachine,\n      site: site,\n      building: building,\n      dataHall: dataHall,\n      originalMessage: message\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "264a14eb-f79d-4072-af49-6fc43529b1da",
+      "name": "Extract Impacted Machine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        3680
+      ],
+      "notes": "NEW: Extracts machine name from alarm (e.g., IAD-1-1E-Cont-HVAC-AC-3)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lookup Asset ID from Cache\nconst assetCache = $('Build Asset Cache Map').first().json.assetMap;\nconst machineName = $json.impactedMachine;\n\n// Try exact match first\nlet assetInfo = assetCache[machineName];\n\n// If not found, try fuzzy match (remove trailing parts)\nif (!assetInfo && machineName !== 'UNKNOWN') {\n  const baseName = machineName.split('-').slice(0, -1).join('-');\n  const matches = Object.keys(assetCache).filter(key =>\n    key.startsWith(baseName));\n  \n  if (matches.length > 0) {\n    assetInfo = assetCache[matches[0]];\n    console.log(`Fuzzy matched: ${machineName} -> ${matches[0]}`);\n  }\n}\n\nif (!assetInfo) {\n  return {\n    json: {\n      ...$json,\n      assetId: null,\n      assetFound: false,\n      error: 'Asset not found in cache'\n    }\n  };\n}\n\nreturn {\n  json: {\n    ...$json,\n    assetId: assetInfo.assetId,\n    assetDescription: assetInfo.description,\n    assetFound: true\n  }\n};"
+      },
+      "id": "01d2dd4a-5f88-4f3e-a35d-5fd29cdcbb2e",
+      "name": "Lookup Asset ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        3680
+      ],
+      "notes": "NEW: Fast lookup from cached asset map"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.assetFound }}",
+              "value2": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "82b298dc-919a-4f3d-ad70-26307eef6519",
+      "name": "Asset Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3008,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"assetId\": {{ $json.assetId }} }",
+        "options": {}
+      },
+      "id": "1950600d-bca9-450d-bbc5-b498012d016f",
+      "name": "Fetch Asset Properties",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3216,
+        3552
+      ],
+      "notes": "NEW: Get list of sensors/properties for this machine"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate 3-hour window before alert\nconst alertTime = new Date($json.startTime);\nconst startTime = new Date(alertTime.getTime() - 3 * 60 * 60 * 1000); // -3 hours\nconst endTime = alertTime;\n\n// Extract property IDs\nconst properties = $('Fetch Asset Properties').item.json;\nconst propertyIds = properties.map(p => p.propertyId).slice(0, 10); // Limit to 10 sensors\n\nreturn {\n  json: {\n    ...$json,\n    datapointStartTime: startTime.toISOString(),\n    datapointEndTime: endTime.toISOString(),\n    propertyIds: propertyIds,\n    maxPoints: 12, // 3 hours * 4 intervals/hour = 12 points @ 15min\n    summaryType: 'Interpolative'\n  }\n};"
+      },
+      "id": "8e0cc8f4-a369-434d-910b-ede6931d3814",
+      "name": "Calculate Time Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3440,
+        3552
+      ],
+      "notes": "NEW: Prepare parameters for 3h datapoint retrieval"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"StartTime\": \"{{ $json.datapointStartTime }}\",\n  \"EndTime\": \"{{ $json.datapointEndTime }}\",\n  \"PropertyList\": {{ $json.propertyIds }},\n  \"MaxPoints\": {{ $json.maxPoints }},\n  \"SummaryType\": \"{{ $json.summaryType }}\"\n}",
+        "options": {}
+      },
+      "id": "469ad5be-6d9e-4ebd-a92c-8e0a168aa951",
+      "name": "Fetch 3h Datapoints (15min)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3664,
+        3552
+      ],
+      "notes": "NEW: Retrieve historical sensor data before alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Analyze Datapoint Trends\nconst datapoints = $input.item.json;\n\nif (!Array.isArray(datapoints) || datapoints.length === 0) {\n  return {\n    json: {\n      ...$json,\n      datapointAnalysis: 'No historical data available',\n      hasTrends: false\n    }\n  };\n}\n\nconst analysis = {\n  sensors: [],\n  anomalies: [],\n  summary: ''\n};\n\n// Analyze each sensor\ndatapoints.forEach(sensor => {\n  const values = sensor.Values || [];\n  if (values.length === 0) return;\n  \n  const numericValues = values.map(v => v.Value).filter(v => typeof v === 'number');\n  if (numericValues.length === 0) return;\n  \n  // Calculate statistics\n  const avg = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;\n  const min = Math.min(...numericValues);\n  const max = Math.max(...numericValues);\n  const latest = numericValues[numericValues.length - 1];\n  const trend = latest > avg ? 'increasing' : 'decreasing';\n  \n  // Detect anomalies (simple threshold check)\n  const stdDev = Math.sqrt(numericValues.map(v => Math.pow(v - avg, 2)).reduce((a,b) => a+b, 0) / numericValues.length);\n  const isAnomalous = Math.abs(latest - avg) > 2 * stdDev;\n  \n  const sensorAnalysis = {\n    propertyId: sensor.PropertyId,\n    propertyName: sensor.PropertyName || `Property ${sensor.PropertyId}`,\n    average: avg.toFixed(2),\n    min: min.toFixed(2),\n    max: max.toFixed(2),\n    latest: latest.toFixed(2),\n    trend: trend,\n    isAnomalous: isAnomalous,\n    datapoints: numericValues.length\n  };\n  \n  analysis.sensors.push(sensorAnalysis);\n  \n  if (isAnomalous) {\n    analysis.anomalies.push(`${sensorAnalysis.propertyName}: ${trend} (${latest.toFixed(2)} vs avg ${avg.toFixed(2)})`);\n  }\n});\n\n// Generate summary\nanalysis.summary = `Analyzed ${analysis.sensors.length} sensors over 3 hours. `;\nif (analysis.anomalies.length > 0) {\n  analysis.summary += `Found ${analysis.anomalies.length} anomalies: ${analysis.anomalies.join('; ')}.`;\n} else {\n  analysis.summary += 'No significant anomalies detected.';\n}\n\nreturn {\n  json: {\n    ...$json,\n    datapointAnalysis: analysis,\n    hasTrends: true,\n    analyzedAt: new Date().toISOString()\n  }\n};"
+      },
+      "id": "0f756cd4-214d-471e-ac09-5afbae66eadb",
+      "name": "Analyze Datapoint Trends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3888,
+        3552
+      ],
+      "notes": "NEW: Statistical analysis of sensor trends"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:6333/collections/hvac_docs/points/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"vector\": {{ $json.embeddings }},\n  \"limit\": 5,\n  \"with_payload\": true\n}",
+        "options": {}
+      },
+      "id": "018330c3-295b-488d-a705-b041fb19b360",
+      "name": "Qdrant RAG Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4096,
+        3680
+      ],
+      "notes": "IMPROVED: Vector search in Qdrant (replace Pinecone)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_ANTHROPIC_API_KEY_HERE"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 4096,\n  \"temperature\": 0.3,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are an expert HVAC diagnostics engineer specializing in datacenter cooling systems.\\n\\n**ALARM INFORMATION:**\\nMachine: {{ $json.impactedMachine }}\\nSite: {{ $json.site }}\\nAlert Type: {{ $json.type }}\\nMessage: {{ $json.message }}\\nPriority: {{ $json.priorityName }}\\nAlert Start: {{ $json.startTime }}\\nDuration: {{ $json.duration }} minutes\\n\\n**HISTORICAL DATA (3 hours before alert):**\\n{{ JSON.stringify($json.datapointAnalysis, null, 2) }}\\n\\n**RELEVANT TECHNICAL DOCUMENTATION:**\\n{{ $('Qdrant RAG Search').item.json.result }}\\n\\n**ANALYSIS REQUIRED:**\\n\\n1. **Root Cause Identification:**\\n   - What is the most likely technical cause?\\n   - Which component likely failed or degraded?\\n   - Correlate datapoint trends with alarm type\\n\\n2. **Impact Assessment:**\\n   - Severity: [Low/Medium/High/Critical]\\n   - Affected systems/zones\\n   - Risk of escalation\\n\\n3. **Recommended Actions:**\\n   - Immediate steps (next 1 hour)\\n   - Short-term fixes (next 24 hours)\\n   - Long-term preventive measures\\n\\n4. **Diagnostic Confidence:**\\n   - Confidence level: [%]\\n   - Additional data needed (if any)\\n\\n**OUTPUT FORMAT:** Provide a clear, structured analysis in English.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "c9ef4e7a-4949-4924-96bd-918e610c3f9f",
+      "name": "AI Root Cause Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4320,
+        3680
+      ],
+      "notes": "ENHANCED: Claude analysis with alert + datapoints + RAG context"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format comprehensive report\nconst alarm = $json;\nconst aiResponse = $input.item.json;\n\nconst report = {\n  // Alarm metadata\n  machine: alarm.impactedMachine,\n  site: alarm.site,\n  alertType: alarm.type,\n  message: alarm.message,\n  priority: alarm.priorityName,\n  startTime: alarm.startTime,\n  endTime: alarm.endTime,\n  duration: alarm.duration,\n  \n  // Asset info\n  assetId: alarm.assetId,\n  assetDescription: alarm.assetDescription,\n  \n  // Datapoint analysis\n  historicalDataSummary: alarm.datapointAnalysis?.summary || 'N/A',\n  sensorsAnalyzed: alarm.datapointAnalysis?.sensors?.length || 0,\n  anomaliesDetected: alarm.datapointAnalysis?.anomalies?.length || 0,\n  anomalyDetails: alarm.datapointAnalysis?.anomalies || [],\n  \n  // AI diagnosis\n  aiDiagnosis: aiResponse.content?.[0]?.text || 'Analysis not available',\n  \n  // Metadata\n  analyzedAt: new Date().toISOString(),\n  workflowVersion: 'v2-enhanced'\n};\n\nreturn { json: report };"
+      },
+      "id": "429f48a7-3215-4aeb-901c-ac2500ed6fa6",
+      "name": "Format Comprehensive Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4544,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "69c0c115-2027-45d6-bbab-fc2e725acc04",
+      "name": "Save to Excel",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        4768,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "bbd83faa-383a-4a90-994e-1ec67128228a",
+      "name": "Every 12 Hours2",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        992,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "giovanni.piva@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Lapolapo79!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ae1cfdd6-630d-41e0-89d7-9bd927dc7820",
+      "name": "Get Twinthread Token2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token2').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"StartTime\": \"{{ $now.minus(12, 'hours').toISO() }}\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"MaxAlerts\": 1000,\n  \"count\": 1000,\n  \"IsPaginated\": true,\n  \"Status\": \"Active\",\n  \"QueryId\": \"custom\",\n  \"SearchId\": 37,\n  \"IsAssetActive\": true,\n  \"ShouldIgnoreIsActive\": true,\n  \"AlertRulesId\": null,\n  \"AlertTagIds\": [],\n  \"AlertTypeIds\": [],\n  \"AssetClassIds\": [],\n  \"AssetIds\": [],\n  \"AssetModelId\": null,\n  \"AssetTagIds\": [],\n  \"ColumnIds\": [],\n  \"Duration\": \"\",\n  \"IsClassAndSearch\": false,\n  \"IsTagAndSearch\": false,\n  \"MaxDuration\": null,\n  \"MinDuration\": null,\n  \"OrganizationId\": null,\n  \"ParentAssetId\": null,\n  \"Priority\": null,\n  \"SearchText\": \"\",\n  \"ShouldIncludeInstantAlerts\": false,\n  \"Skip\": 0,\n  \"SortParameters\": [],\n  \"ThreadId\": null,\n  \"UseFavoriteAssets\": false,\n  \"UseV2Time\": null,\n  \"VerificationStatus\": \"None\",\n  \"VisibleFilters\": [\"searchText\", \"timeSelectEventStateId\", \"timeSelectEventTypeId\", \"timeSelectAssetId\", \"isActive\", \"duration\", \"startTime\", \"endTime\"]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "69671c75-9fc0-4b02-8707-9543cff2259a",
+      "name": "Fetch Last 12h Alarms2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1392,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract alerts from API response\nconst response = $input.item.json;\nconst alerts = response?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{ json: { message: 'No alarms found', alarm_count: 0 } }];\n}\n\n// Return each alert as separate item\nreturn alerts.map(alert => ({\n  json: {\n    alertId: alert.alertId,\n    type: alert.type,\n    message: alert.message,\n    startTime: alert.startTime,\n    priority: alert.priority,\n    priorityName: alert.priorityName,\n    pathIds: alert.pathIds || '',\n    status: alert.status || 'Active',\n    endTime: alert.endTime || null,\n    propertyId: alert.propertyId || null,\n    assetId: alert.assetId || null\n  }\n}));"
+      },
+      "id": "a283a21a-9c2f-4d1d-9cc2-304adfeff1aa",
+      "name": "Parse Alerts2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.type }}",
+              "operation": "contains",
+              "value2": "HVAC"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "96c4dae3-93ba-4408-a5cf-ae282677457c",
+      "name": "Filter HVAC Alarms2",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract AssetId from pathIds\n// pathIds format: \"1 > 2 > 3 > 6504 > 92870\"\n// AssetId is the SECOND-TO-LAST element\n\nconst pathIds = $input.item.json.pathIds;\n\nif (!pathIds || typeof pathIds !== 'string') {\n  return [{ json: { ...($input.item.json), error: 'No pathIds found', assetId: null } }];\n}\n\nconst parts = pathIds.split('>').map(p => p.trim());\nconst assetId = parseInt(parts[parts.length - 2]);\n\n// Also extract machine name from message\n// Format: \"DFW-1-1A1-Cont-HVAC-AC-5, HVAC Return Air Temperature High\"\nconst message = $input.item.json.message || '';\nconst machineName = message.split(',')[0].trim();\n\nreturn [{\n  json: {\n    ...($input.item.json),\n    assetId: assetId,\n    machineName: machineName,\n    pathIdsFull: pathIds\n  }\n}];"
+      },
+      "id": "217f4b2e-100c-46cc-9c1b-bb0ea01cdbbd",
+      "name": "Extract AssetId from PathIds",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token2').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"AssetId\": \"{{ $json.assetId }}\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "5fc7843f-7b3a-496d-86eb-81c7b494b00e",
+      "name": "Fetch Asset Properties1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2192,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token2').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"PropertyList\": {{ JSON.stringify($json.propertyIds) }},\n  \"StartTime\": \"{{ $json.startTime }}\",\n  \"EndTime\": \"{{ $json.endTime }}\",\n  \"MaxPoints\": 500,\n  \"SummaryType\": 1\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "8abb7452-6d4e-4aea-b0a0-095c3baa726e",
+      "name": "Fetch Datapoints (Timeseries)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2608,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Analyze trend data and prepare report\nconst alarmInfo = $('Calculate Time Window1').item.json;\nconst trendData = $input.item.json;\n\n// Convert trend data to structured format\nconst datapoints = [];\n\nif (Array.isArray(trendData)) {\n  trendData.forEach(propertyData => {\n    const propertyId = propertyData.PropertyId;\n    const timestamps = propertyData.Timestamps || [];\n    const values = propertyData.Values || [];\n    \n    // Find property info\n    const propInfo = alarmInfo.properties.find(p => p.id === propertyId) || {};\n    \n    timestamps.forEach((ts, idx) => {\n      datapoints.push({\n        PropertyId: propertyId,\n        PropertyName: propInfo.name || `Property_${propertyId}`,\n        Description: propInfo.description || '',\n        Timestamp: ts,\n        Value: values[idx],\n        Units: propInfo.units || ''\n      });\n    });\n  });\n}\n\n// Calculate statistics\nconst stats = {};\ntrendData.forEach(propertyData => {\n  const propertyId = propertyData.PropertyId;\n  const values = (propertyData.Values || []).filter(v => v !== null && !isNaN(v));\n  \n  if (values.length > 0) {\n    const propInfo = alarmInfo.properties.find(p => p.id === propertyId) || {};\n    \n    stats[propertyId] = {\n      name: propInfo.name,\n      description: propInfo.description,\n      min: Math.min(...values),\n      max: Math.max(...values),\n      avg: values.reduce((a, b) => a + b, 0) / values.length,\n      count: values.length,\n      units: propInfo.units\n    };\n  }\n});\n\nreturn [{\n  json: {\n    // Alarm info\n    alertId: alarmInfo.alertId,\n    assetId: alarmInfo.assetId,\n    machineName: alarmInfo.machineName,\n    alarmType: alarmInfo.alarmType,\n    alarmTime: alarmInfo.alarmTime,\n    \n    // Time window\n    analysisStartTime: alarmInfo.startTime,\n    analysisEndTime: alarmInfo.endTime,\n    \n    // Data summary\n    totalDatapoints: datapoints.length,\n    propertiesAnalyzed: Object.keys(stats).length,\n    \n    // Statistics per property\n    statistics: stats,\n    \n    // Raw datapoints\n    datapoints: datapoints\n  }\n}];"
+      },
+      "id": "03310172-0e6d-4c9e-8bdf-459d08078c9a",
+      "name": "Analyze Datapoints Trends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "=HVAC_Alarm_{{ $json.rawData.alertId }}_{{ $json.rawData.machineName }}_{{ $now.toFormat('yyyyMMdd_HHmmss') }}.json"
+        }
+      },
+      "id": "e241b330-a589-4666-bf67-58b42af640f6",
+      "name": "Save to JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        3040
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "=datapoints_{{ $json.rawData.alertId }}_{{ $now.toFormat('yyyyMMdd_HHmmss') }}.json"
+        }
+      },
+      "id": "286e840a-6e74-4431-894a-3d6b710c59fc",
+      "name": "Convert Datapoints to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        3248
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate time window: alarm time ± 1 hour\nconst alarmTime = new Date($input.item.json.startTime);\nconst startTime = new Date(alarmTime.getTime() - 60 * 60 * 1000); // -1 hour\nconst endTime = new Date(alarmTime.getTime() + 60 * 60 * 1000);   // +1 hour\n\n// Get all properties from the API response\nconst properties = $input.item.json || [];\n\n// Filter for relevant properties (temperature, humidity, alarms)\nconst relevantKeywords = ['temp', 'temperature', 'humidity', 'alarm', 'rh', 'room'];\n\nconst filteredProperties = properties.filter(prop => {\n  const name = (prop.name || '').toLowerCase();\n  const desc = (prop.description || '').toLowerCase();\n  return relevantKeywords.some(keyword => name.includes(keyword) || desc.includes(keyword));\n});\n\nconst propertyIds = filteredProperties.map(p => p.propertyId);\n\nreturn [{\n  json: {\n    alertId: $('Extract AssetId from PathIds').item.json.alertId,\n    assetId: $('Extract AssetId from PathIds').item.json.assetId,\n    machineName: $('Extract AssetId from PathIds').item.json.machineName,\n    alarmType: $('Extract AssetId from PathIds').item.json.type,\n    alarmTime: alarmTime.toISOString(),\n    startTime: startTime.toISOString(),\n    endTime: endTime.toISOString(),\n    propertyIds: propertyIds,\n    propertyCount: propertyIds.length,\n    properties: filteredProperties.map(p => ({\n      id: p.propertyId,\n      name: p.name,\n      description: p.description,\n      units: p.units\n    }))\n  }\n}];"
+      },
+      "id": "178cb72f-26db-40fb-962b-7f676417957a",
+      "name": "Calculate Time Window1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format comprehensive report\nconst data = $input.item.json;\n\n// Create formatted report\nconst report = {\n  \"Report Type\": \"HVAC Alarm Analysis\",\n  \"Generated At\": new Date().toISOString(),\n  \n  \"Alert ID\": data.alertId,\n  \"Asset ID\": data.assetId,\n  \"Machine Name\": data.machineName,\n  \"Alarm Type\": data.alarmType,\n  \"Alarm Time\": data.alarmTime,\n  \n  \"Analysis Start\": data.analysisStartTime,\n  \"Analysis End\": data.analysisEndTime,\n  \n  \"Total Datapoints\": data.totalDatapoints,\n  \"Properties Analyzed\": data.propertiesAnalyzed,\n  \n  \"Statistics\": data.statistics\n};\n\nreturn [{\n  json: {\n    report: report,\n    rawData: data\n  }\n}];"
+      },
+      "id": "fed3964e-2fe2-4098-a701-e8257c44a0e4",
+      "name": "Format Comprehensive Report1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3008,
+        3152
+      ]
+    }
+  ],
+  "pinData": {
+    "Every 12 Hours": [
+      {
+        "json": {
+          "timestamp": "2026-01-22T21:20:48.530+07:00",
+          "Readable date": "January 22nd 2026, 9:20:48 pm",
+          "Readable time": "9:20:48 pm",
+          "Day of week": "Thursday",
+          "Year": "2026",
+          "Month": "January",
+          "Day of month": "22",
+          "Hour": "21",
+          "Minute": "20",
+          "Second": "48",
+          "Timezone": "Asia/Saigon (UTC+07:00)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Claude",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent Claude",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent ChatGPT",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent ChatGPT": {
+      "main": [
+        []
+      ]
+    },
+    "Claude Analysis": {
+      "main": [
+        []
+      ]
+    },
+    "Every 12 Hours1": {
+      "main": [
+        [
+          {
+            "node": "Initialize Variables1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Variables1": {
+      "main": [
+        [
+          {
+            "node": "Get Twinthread Token1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twinthread Token1": {
+      "main": [
+        [
+          {
+            "node": "Fetch Last 12h Alarms1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Last 12h Alarms1": {
+      "main": [
+        [
+          {
+            "node": "Parse Alerts1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alerts1": {
+      "main": [
+        [
+          {
+            "node": "Filter HVAC Alarms1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter HVAC Alarms1": {
+      "main": [
+        [
+          {
+            "node": "Parse Machine Name1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Machine Name1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini RAG Query": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Gemini RAG Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        []
+      ]
+    },
+    "Every 12 Hours": {
+      "main": [
+        [
+          {
+            "node": "Get Twinthread Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twinthread Token": {
+      "main": [
+        [
+          {
+            "node": "Fetch All Assets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch All Assets": {
+      "main": [
+        [
+          {
+            "node": "Build Asset Cache Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Asset Cache Map": {
+      "main": [
+        [
+          {
+            "node": "Fetch Last 12h Alarms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Last 12h Alarms": {
+      "main": [
+        [
+          {
+            "node": "Parse Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alerts": {
+      "main": [
+        [
+          {
+            "node": "Filter HVAC Alarms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter HVAC Alarms": {
+      "main": [
+        [
+          {
+            "node": "Extract Impacted Machine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Impacted Machine": {
+      "main": [
+        [
+          {
+            "node": "Lookup Asset ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Asset ID": {
+      "main": [
+        [
+          {
+            "node": "Asset Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asset Found?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Asset Properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Asset Properties": {
+      "main": [
+        [
+          {
+            "node": "Calculate Time Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Time Window": {
+      "main": [
+        [
+          {
+            "node": "Fetch 3h Datapoints (15min)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch 3h Datapoints (15min)": {
+      "main": [
+        [
+          {
+            "node": "Analyze Datapoint Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Datapoint Trends": {
+      "main": [
+        [
+          {
+            "node": "Qdrant RAG Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant RAG Search": {
+      "main": [
+        [
+          {
+            "node": "AI Root Cause Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Root Cause Analysis": {
+      "main": [
+        [
+          {
+            "node": "Format Comprehensive Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Comprehensive Report": {
+      "main": [
+        [
+          {
+            "node": "Save to Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 12 Hours2": {
+      "main": [
+        [
+          {
+            "node": "Get Twinthread Token2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twinthread Token2": {
+      "main": [
+        [
+          {
+            "node": "Fetch Last 12h Alarms2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Last 12h Alarms2": {
+      "main": [
+        [
+          {
+            "node": "Parse Alerts2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alerts2": {
+      "main": [
+        [
+          {
+            "node": "Filter HVAC Alarms2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter HVAC Alarms2": {
+      "main": [
+        [
+          {
+            "node": "Extract AssetId from PathIds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract AssetId from PathIds": {
+      "main": [
+        [
+          {
+            "node": "Fetch Asset Properties1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Asset Properties1": {
+      "main": [
+        [
+          {
+            "node": "Calculate Time Window1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Datapoints (Timeseries)": {
+      "main": [
+        [
+          {
+            "node": "Analyze Datapoints Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Datapoints Trends": {
+      "main": [
+        [
+          {
+            "node": "Format Comprehensive Report1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Time Window1": {
+      "main": [
+        [
+          {
+            "node": "Fetch Datapoints (Timeseries)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Comprehensive Report1": {
+      "main": [
+        [
+          {
+            "node": "Save to JSON",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Convert Datapoints to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5e81e4c3-5b1a-404b-8d17-d74d611232b5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "105a32e9e0ef54f9727b6e047d468ea4985e8adb41b0bb740acd39273df05358"
+  },
+  "id": "BGDjesQWb2J08wjN",
+  "tags": [
+    {
+      "updatedAt": "2026-01-17T22:24:12.142Z",
+      "createdAt": "2026-01-17T22:24:12.142Z",
+      "id": "gPUnKCGB98xP40oa",
+      "name": "HVAC"
+    },
+    {
+      "updatedAt": "2026-01-22T14:19:04.614Z",
+      "createdAt": "2026-01-22T14:19:04.614Z",
+      "id": "ylKcvc83OASs7Hy5",
+      "name": "Enhanced"
+    }
+  ]
+}

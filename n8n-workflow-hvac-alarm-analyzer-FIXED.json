@@ -1,0 +1,417 @@
+{
+  "name": "HVAC Alarm Analyzer (Automated)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-001",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "var1",
+              "name": "timestamp",
+              "value": "={{ $now.toFormat('yyyyMMdd_HHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "var2",
+              "name": "workdir",
+              "value": "C:\\Users\\sesa461947\\AppData\\Roaming\\npm\\twinthread_project_test with CLAUDE",
+              "type": "string"
+            },
+            {
+              "id": "var3",
+              "name": "instructions",
+              "value": "Estrai allarmi ultime 12 ore",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "init-vars-001",
+      "name": "Initialize Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "giovanni.piva@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Lapolapo79!"
+            }
+          ]
+        },
+        "options": {
+          "proxy": "http://127.0.0.1:9000/"
+        }
+      },
+      "id": "auth-twinthread-001",
+      "name": "Get Twinthread Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        680,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"AlertRulesId\": null,\n  \"AlertTagIds\": [],\n  \"AlertTypeIds\": [],\n  \"AssetClassIds\": [],\n  \"AssetIds\": [],\n  \"AssetModelId\": null,\n  \"AssetTagIds\": [],\n  \"ColumnIds\": [],\n  \"Duration\": \"\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"IsAssetActive\": true,\n  \"IsClassAndSearch\": false,\n  \"IsPaginated\": true,\n  \"IsTagAndSearch\": false,\n  \"MaxAlerts\": 1000,\n  \"count\": 1000,\n  \"MaxDuration\": null,\n  \"MinDuration\": null,\n  \"OrganizationId\": null,\n  \"ParentAssetId\": null,\n  \"Priority\": null,\n  \"QueryId\": \"custom\",\n  \"SearchId\": 37,\n  \"SearchText\": \"\",\n  \"ShouldIgnoreIsActive\": true,\n  \"ShouldIncludeInstantAlerts\": false,\n  \"Skip\": 0,\n  \"SortParameters\": [],\n  \"StartTime\": \"{{ $now.minus({hours: 12}).toISO() }}\",\n  \"Status\": \"Active\",\n  \"ThreadId\": null,\n  \"UseFavoriteAssets\": false,\n  \"UseV2Time\": null,\n  \"VerificationStatus\": \"None\",\n  \"VisibleFilters\": [\"searchText\", \"timeSelectEventStateId\", \"timeSelectEventTypeId\", \"timeSelectAssetId\", \"isActive\", \"duration\", \"startTime\", \"endTime\"]\n}",
+        "options": {
+          "proxy": "http://127.0.0.1:9000/"
+        }
+      },
+      "id": "fetch-alarms-001",
+      "name": "Fetch Last 12h Alarms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract alerts from response\nconst data = $input.item.json;\nconst alerts = data?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{ json: { message: 'No alarms found', alarm_count: 0 } }];\n}\n\nreturn alerts.map(alert => ({ json: alert }));"
+      },
+      "id": "parse-alerts-001",
+      "name": "Parse Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "HVAC"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "AC-"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Cooling"
+            },
+            {
+              "value1": "={{ $json.message || $json.type || '' }}",
+              "operation": "contains",
+              "value2": "Temperature"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "filter-hvac-001",
+      "name": "Filter HVAC Alarms",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse machine info from alarm message\nconst items = $input.all();\nconst results = [];\n\nconst regex = /(?<site>\\w+)-(?<building>\\d+)-(?<datahall>\\w+)-(?<container>Cont-\\w+)-(?<system>\\w+-\\w+)-(?<machine>AC-\\d+)/;\n\nfor (const item of items) {\n  const message = item.json.message || item.json.type || '';\n  const match = message.match(regex);\n  \n  if (match && match.groups) {\n    results.push({\n      ...item.json,\n      machineInfo: match.groups,\n      site: match.groups.site,\n      building: match.groups.building,\n      datahall: match.groups.datahall,\n      container: match.groups.container,\n      machine: match.groups.machine,\n      fullMachineName: `${match.groups.site}-${match.groups.building}-${match.groups.datahall}-${match.groups.container}-${match.groups.machine}`\n    });\n  } else {\n    // Fallback for alarms without standard naming\n    results.push({\n      ...item.json,\n      machineInfo: null,\n      site: 'UNKNOWN',\n      machine: 'UNKNOWN',\n      fullMachineName: message\n    });\n  }\n}\n\nreturn results.map(r => ({ json: r }));"
+      },
+      "id": "parse-machine-001",
+      "name": "Parse Machine Name",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://prod-1-data.ke.pinecone.io/mcp/assistants/n8n-assistant/chat",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_PINECONE_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Macchina: {{ $json.fullMachineName }}\\n\\nAllarme: {{ $json.message }}\\n\\nSite: {{ $json.site }}\\nContainer: {{ $json.container }}\\n\\nDomanda: Consulta i manuali BARD e i workorder precedenti. Quali sono le cause comuni di questo tipo di allarme? Quali interventi sono stati fatti in passato su macchine simili?\"\n    }\n  ],\n  \"stream\": false\n}"
+      },
+      "id": "query-rag-001",
+      "name": "Query Pinecone RAG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_ANTHROPIC_API_KEY_HERE"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 2048,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Sei un esperto tecnico HVAC per datacenter. Analizza questo allarme e fornisci raccomandazioni.\\n\\n## ALLARME\\nMacchina: {{ $('Parse Machine Name').item.json.fullMachineName }}\\nMessaggio: {{ $('Parse Machine Name').item.json.message }}\\nSite: {{ $('Parse Machine Name').item.json.site }}\\nContainer: {{ $('Parse Machine Name').item.json.container }}\\nData Allarme: {{ $('Parse Machine Name').item.json.startTime }}\\nPriorità: {{ $('Parse Machine Name').item.json.priority }}\\n\\n## DOCUMENTAZIONE RILEVANTE (da manuali e workorder)\\n{{ $json.message || 'Nessun contesto RAG disponibile' }}\\n\\n## TASK\\n1. Analizza il tipo di allarme\\n2. Identifica la causa probabile basandoti su:\\n   - Tipo di allarme\\n   - Documentazione tecnica\\n   - Storico workorder\\n3. Suggerisci:\\n   - Azioni immediate\\n   - Follow-up raccomandato\\n   - Urgenza intervento (Bassa/Media/Alta)\\n\\nRispondi in ITALIANO con formato strutturato.\"\n    }\n  ]\n}"
+      },
+      "id": "claude-analysis-001",
+      "name": "Claude Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine all data for final report\nconst items = $input.all();\nconst timestamp = new Date().toLocaleString('it-IT');\n\nlet html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>HVAC Alarm Report</title>\n  <style>\n    body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }\n    .header { background: #2c3e50; color: white; padding: 20px; border-radius: 5px; }\n    .alarm { background: white; margin: 20px 0; padding: 20px; border-radius: 5px; border-left: 5px solid #e74c3c; }\n    .section { margin: 10px 0; }\n    .label { font-weight: bold; color: #34495e; }\n    pre { background: #ecf0f1; padding: 10px; border-radius: 3px; overflow-x: auto; font-size: 12px; }\n  </style>\n</head>\n<body>\n  <div class=\"header\">\n    <h1>🔧 HVAC Alarm Analysis Report</h1>\n    <p>Generated: ${timestamp}</p>\n    <p>Total Alarms Analyzed: ${items.length}</p>\n  </div>\n`;\n\nfor (const item of items) {\n  const alarm = item.json;\n  const analysis = alarm.content?.[0]?.text || JSON.stringify(alarm, null, 2);\n  \n  html += `\n  <div class=\"alarm\">\n    <h2>⚠️ ${alarm.fullMachineName || 'Unknown Machine'}</h2>\n    \n    <div class=\"section\">\n      <span class=\"label\">Messaggio:</span> ${alarm.message || 'N/A'}\n    </div>\n    \n    <div class=\"section\">\n      <span class=\"label\">Site:</span> ${alarm.site || 'N/A'} | \n      <span class=\"label\">Container:</span> ${alarm.container || 'N/A'} |\n      <span class=\"label\">Priorità:</span> ${alarm.priority || 'N/A'}\n    </div>\n    \n    <div class=\"section\">\n      <span class=\"label\">Data Allarme:</span> ${alarm.startTime || 'N/A'}\n    </div>\n    \n    <div class=\"section\">\n      <h3>📊 Analisi Tecnica</h3>\n      <pre>${analysis}</pre>\n    </div>\n  </div>\n  `;\n}\n\nhtml += `\n  <div class=\"header\" style=\"margin-top: 40px;\">\n    <p>Report generato automaticamente da n8n HVAC Analyzer</p>\n    <p>Powered by Claude AI + Pinecone RAG</p>\n  </div>\n</body>\n</html>\n`;\n\nreturn [{ json: { html, timestamp, alarm_count: items.length } }];"
+      },
+      "id": "generate-report-001",
+      "name": "Generate HTML Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "propertyName": "html",
+        "fileName": "=HVAC_Report_{{ $json.timestamp.replace(/[/:]/g, '-') }}.html",
+        "options": {}
+      },
+      "id": "save-report-001",
+      "name": "Convert to HTML File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 12 Hours": {
+      "main": [
+        [
+          {
+            "node": "Initialize Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Variables": {
+      "main": [
+        [
+          {
+            "node": "Get Twinthread Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twinthread Token": {
+      "main": [
+        [
+          {
+            "node": "Fetch Last 12h Alarms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Last 12h Alarms": {
+      "main": [
+        [
+          {
+            "node": "Parse Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alerts": {
+      "main": [
+        [
+          {
+            "node": "Filter HVAC Alarms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter HVAC Alarms": {
+      "main": [
+        [
+          {
+            "node": "Parse Machine Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Machine Name": {
+      "main": [
+        [
+          {
+            "node": "Query Pinecone RAG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Pinecone RAG": {
+      "main": [
+        [
+          {
+            "node": "Claude Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Analysis": {
+      "main": [
+        [
+          {
+            "node": "Generate HTML Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate HTML Report": {
+      "main": [
+        [
+          {
+            "node": "Convert to HTML File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-01-17T23:30:00.000Z",
+  "versionId": "1"
+}

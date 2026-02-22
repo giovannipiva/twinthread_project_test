@@ -1,0 +1,505 @@
+{
+    "name": "HVAC Alarm Analyzer - FIXED (No Search Properties)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "hoursInterval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "7d3d7ed0-5dbb-4c2f-8dbe-2fddbb2b6e01",
+            "name": "Every 12 Hours",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                260,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "a1",
+                            "name": "TT_USERNAME",
+                            "value": "REPLACE_ME@example.com",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a2",
+                            "name": "TT_PASSWORD",
+                            "value": "REPLACE_ME",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a3",
+                            "name": "ANTHROPIC_API_KEY",
+                            "value": "REPLACE_ME",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a4",
+                            "name": "GEMINI_API_KEY",
+                            "value": "REPLACE_ME",
+                            "type": "string"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "9d2c5f4b-2a5e-4f3c-9d86-6b8f13e4d9a4",
+            "name": "Initialize Secrets",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                500,
+                300
+            ],
+            "notes": "⚠️ Insert your TwinThread + API keys here after import. No secrets are hardcoded in this workflow."
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ttappusw.insight.connect.aveva.com/Token",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Content-Type",
+                            "value": "application/x-www-form-urlencoded"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "contentType": "form-urlencoded",
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "grant_type",
+                            "value": "password"
+                        },
+                        {
+                            "name": "username",
+                            "value": "={{ $json.TT_USERNAME }}"
+                        },
+                        {
+                            "name": "password",
+                            "value": "={{ $json.TT_PASSWORD }}"
+                        }
+                    ]
+                },
+                "options": {
+                    "timeout": 60000
+                }
+            },
+            "id": "b0f5a3a6-ef70-4cdb-9e3c-2e7b0d6a0d63",
+            "name": "Get Twinthread Token",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                760,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"StartTime\": \"{{ $now.minus({hours: 12}).toISO() }}\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"MaxAlerts\": 200,\n  \"IsPaginated\": true,\n  \"Skip\": 0,\n  \"Status\": null\n}",
+                "options": {
+                    "timeout": 60000
+                }
+            },
+            "id": "b6bf6f4b-1f1b-4c0d-bd9d-9f2b5e2e0a12",
+            "name": "Fetch Last 12h Alarms",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1020,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Extract alerts from TwinThread AlertIndex response\nconst data = $input.item.json;\nconst alerts = data?.results?.alerts || [];\n\nif (!alerts.length) {\n  return [{ json: { alarm_count: 0, message: 'No alarms found in last 12h' } }];\n}\n\nreturn alerts.map(a => ({ json: a }));"
+            },
+            "id": "4c2e4d7b-4f49-42d9-9c1d-c2b1a0c1f1a0",
+            "name": "Parse Alerts",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1260,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "string": [
+                        {
+                            "value1": "={{ $json.message || $json.type || $json.name || '' }}",
+                            "operation": "contains",
+                            "value2": "HVAC"
+                        },
+                        {
+                            "value1": "={{ $json.message || $json.type || $json.name || '' }}",
+                            "operation": "contains",
+                            "value2": "AC-"
+                        },
+                        {
+                            "value1": "={{ $json.message || $json.type || $json.name || '' }}",
+                            "operation": "contains",
+                            "value2": "Cooling"
+                        },
+                        {
+                            "value1": "={{ $json.message || $json.type || $json.name || '' }}",
+                            "operation": "contains",
+                            "value2": "Temperature"
+                        }
+                    ]
+                },
+                "combineOperation": "any"
+            },
+            "id": "0d0b6be6-2c2d-4db1-9d2f-4f8b8fb0b3de",
+            "name": "Filter HVAC Alarms",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 1,
+            "position": [
+                1500,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Extract impacted machine name from alarm message.\n// Strategy: take everything before first comma, validate pattern; fallback to regex.\nconst msg = ($json.message || $json.name || $json.type || '').trim();\nconst beforeComma = msg.split(',')[0].trim();\n\nconst sitePattern = /^[A-Z]{3}-\\d+-\\w+-Cont-HVAC-AC-\\d+$/;\nlet impactedMachine = sitePattern.test(beforeComma) ? beforeComma : null;\n\nif (!impactedMachine) {\n  const m = msg.match(/[A-Z]{3}-\\d+-\\w+-Cont-HVAC-AC-\\d+/);\n  impactedMachine = m ? m[0] : 'UNKNOWN';\n}\n\nconst parts = impactedMachine.split('-');\nreturn [{\n  json: {\n    ...$json,\n    impactedMachine,\n    site: parts[0] || 'UNKNOWN',\n    building: parts[1] || 'UNKNOWN',\n    dataHall: parts[2] || 'UNKNOWN'\n  }\n}];"
+            },
+            "id": "b8cf7b0f-4c02-4b9f-8c3d-4c7b1e4e9d20",
+            "name": "Extract AssetId (placeholder)",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1740,
+                300
+            ],
+            "notes": "NOTE: This node extracts impactedMachine. If you already have a cache/lookup mapping to assetId, replace this node with your lookup logic and ensure $json.assetId is set (number)."
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "number": [
+                        {
+                            "value1": "={{ Number($json.assetId || 0) }}",
+                            "operation": "larger",
+                            "value2": 0
+                        }
+                    ]
+                }
+            },
+            "id": "b9bda052-5c60-4f6f-b7a7-2b7d90e1b9d1",
+            "name": "Has assetId?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2,
+            "position": [
+                1980,
+                300
+            ],
+            "notes": "If false, the flow stops (prevents TwinThread calls with null/UNKNOWN assetId)."
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={ \"assetId\": {{ Number($json.assetId) }} }",
+                "options": {
+                    "timeout": 60000
+                }
+            },
+            "id": "7f4c5b1a-5e2b-4f2a-88c2-9fd0c4ad2fb7",
+            "name": "Fetch Asset Properties (FIXED)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                2220,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Select property IDs for TrendData.\n// Takes the Asset/PropertyData list (array) and picks up to 10 properties.\nconst props = $input.item.json;\n\nif (!Array.isArray(props) || !props.length) {\n  return [{ json: { ...$json, propertyIds: [], propertyCount: 0 } }];\n}\n\nconst ids = props\n  .map(p => p.propertyId)\n  .filter(v => typeof v === 'number')\n  .slice(0, 10);\n\nreturn [{\n  json: {\n    ...$json,\n    propertyIds: ids,\n    propertyCount: ids.length\n  }\n}];"
+            },
+            "id": "2b1b4b5a-7c6d-4f3e-a2e8-1d0a9f2d3c4e",
+            "name": "Select Properties",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                2460,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Calculate time window for 3 hours before alert startTime.\n// TwinThread alert typically has startTime.\nconst alertTimeRaw = $json.startTime || $json.start_time || $json.time || null;\nconst alertTime = alertTimeRaw ? new Date(alertTimeRaw) : new Date();\n\nconst endTime = alertTime;\nconst startTime = new Date(endTime.getTime() - 3 * 60 * 60 * 1000);\n\nreturn [{\n  json: {\n    ...$json,\n    datapointStartTime: startTime.toISOString(),\n    datapointEndTime: endTime.toISOString(),\n    maxPoints: 12,\n    summaryType: 'Interpolative'\n  }\n}];"
+            },
+            "id": "a0f3c1b2-1d2e-4a3b-9c4d-5e6f7a8b9c0d",
+            "name": "Calculate Window",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                2700,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "=Bearer {{ $('Get Twinthread Token').first().json.access_token }}"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"StartTime\": \"{{ $json.datapointStartTime }}\",\n  \"EndTime\": \"{{ $json.datapointEndTime }}\",\n  \"PropertyList\": {{ $json.propertyIds }},\n  \"MaxPoints\": {{ $json.maxPoints }},\n  \"SummaryType\": \"{{ $json.summaryType }}\"\n}",
+                "options": {
+                    "timeout": 60000
+                }
+            },
+            "id": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f",
+            "name": "Fetch Datapoints",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                2940,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// Produce a compact report record.\nconst alarm = $json;\nconst datapoints = $input.item.json;\n\nreturn [{\n  json: {\n    machine: alarm.impactedMachine,\n    site: alarm.site,\n    building: alarm.building,\n    dataHall: alarm.dataHall,\n    alertType: alarm.type || null,\n    message: alarm.message || null,\n    priority: alarm.priorityName || alarm.priority || null,\n    startTime: alarm.startTime || null,\n    durationMin: alarm.duration || null,\n    assetId: alarm.assetId || null,\n    propertyCount: alarm.propertyCount || 0,\n    windowStart: alarm.datapointStartTime,\n    windowEnd: alarm.datapointEndTime,\n    datapoints: datapoints,\n    generatedAt: new Date().toISOString()\n  }\n}];"
+            },
+            "id": "f1e2d3c4-b5a6-4f7e-8d9c-0b1a2c3d4e5f",
+            "name": "Format Report",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                3180,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "operation": "text"
+            },
+            "id": "a9b8c7d6-e5f4-4a3b-9c2d-1e0f9a8b7c6d",
+            "name": "Save Report",
+            "type": "n8n-nodes-base.convertToFile",
+            "typeVersion": 1.1,
+            "position": [
+                3420,
+                300
+            ],
+            "notes": "Converts report JSON to a text file. You can switch this to XLSX later."
+        }
+    ],
+    "connections": {
+        "Every 12 Hours": {
+            "main": [
+                [
+                    {
+                        "node": "Initialize Secrets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Initialize Secrets": {
+            "main": [
+                [
+                    {
+                        "node": "Get Twinthread Token",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Twinthread Token": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Last 12h Alarms",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Last 12h Alarms": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Alerts",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Alerts": {
+            "main": [
+                [
+                    {
+                        "node": "Filter HVAC Alarms",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Filter HVAC Alarms": {
+            "main": [
+                [
+                    {
+                        "node": "Extract AssetId (placeholder)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Extract AssetId (placeholder)": {
+            "main": [
+                [
+                    {
+                        "node": "Has assetId?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has assetId?": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Asset Properties (FIXED)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                []
+            ]
+        },
+        "Fetch Asset Properties (FIXED)": {
+            "main": [
+                [
+                    {
+                        "node": "Select Properties",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Select Properties": {
+            "main": [
+                [
+                    {
+                        "node": "Calculate Window",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Calculate Window": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Datapoints",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Datapoints": {
+            "main": [
+                [
+                    {
+                        "node": "Format Report",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Format Report": {
+            "main": [
+                [
+                    {
+                        "node": "Save Report",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1",
+        "timeSavedMode": "fixed"
+    },
+    "versionId": "00000000-0000-0000-0000-000000000000",
+    "tags": [],
+    "meta": {
+        "templateCredsSetupCompleted": false
+    }
+}

@@ -1,0 +1,20 @@
+# File riservato Windows (non esiste davvero ma Git lo vede)
+nul
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# File temporanei di Claude/Gemini
+tmpclaude-*
+gemini_file_ids.json
+
+# File di ambiente e segreti
+.env
+*.key
+*.secret
+
+# File di sistema
+.DS_Store
+Thumbs.db

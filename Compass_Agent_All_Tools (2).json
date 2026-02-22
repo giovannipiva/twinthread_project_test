@@ -1,0 +1,1262 @@
+{
+  "name": "Compass_Agent_All_Tools",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Alert/Query",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"userId\": 5,\n  \"queryId\": 7,\n  \"startTime\": \"{{$now.minus(7,'days').format('yyyy-MM-dd')}}T14:50:26.249Z\",\n  \"endTime\": \"{{$now.format('yyyy-MM-dd')}}T14:50:26.249Z\",\n  \"useFavoriteAssets\": 0\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2064,
+        528
+      ],
+      "id": "5463a1c9-4294-4bf5-a407-452ff73338e8",
+      "name": "Alarms",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3oxKYHCV8F9dMiTy",
+          "name": "Twin Thread"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ensure input is structured correctly\nconst inputData = items[0].json.data; \n\n// Extract alerts directly, assuming `data` is always present\nlet allAlerts = inputData.flatMap(entry => entry.data);\n\n// Process each alert\nconst structuredAlerts = inputData.map(alert => ({\n    alertId: alert.alertId,\n    name: alert.name,\n    description: alert.description,\n    type: alert.type,\n    priority: alert.priority,\n    priorityName: alert.priorityName,\n    message: alert.message || alert.messageText,\n    startTime: alert.startTime,\n    endTime: alert.endTime || \"Still Active\",\n    propertyId: alert.propertyId,\n    sourceType: alert.sourceType,\n    sourceId: alert.sourceId,\n    closedOn: alert.closedOn || \"Open\",\n    closedByName: alert.closedByName || \"N/A\",\n    comment: alert.comment || \"No comments available\",\n    path: alert.path || \"No path available\",\n    pathIds: JSON.parse(alert.pathIds || \"[]\").join(\" > \")\n}));\n\n// Return structured alerts\nreturn structuredAlerts.map(alert => ({ json: alert }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1856,
+        528
+      ],
+      "id": "71c9f72a-a0f3-4c3a-8c1f-5469f5c5382e",
+      "name": "Extract Table"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd68e2f5-b280-46ed-a696-4749a7ab63c8",
+              "name": "assetId",
+              "value": "={{ $json.pathIds.split(\">\").map(item => item.trim())[($json.pathIds.split(\">\").length) - 2] }}",
+              "type": "number"
+            },
+            {
+              "id": "db404767-61f3-4c45-bdba-8e0667f00509",
+              "name": "alertId",
+              "value": "={{ $json.alertId }}",
+              "type": "number"
+            },
+            {
+              "id": "d343b34c-e93f-48a3-b86b-9d31a4638994",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f78180f7-09f1-49c4-9b24-34e790284e23",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "961ad93b-d67d-4f55-a06c-678c33385c55",
+              "name": "type",
+              "value": "={{ $json.type }}",
+              "type": "string"
+            },
+            {
+              "id": "0d9727af-e39e-4957-aaa5-b0a9a0a17408",
+              "name": "priorityName",
+              "value": "={{ $json.priorityName }}",
+              "type": "string"
+            },
+            {
+              "id": "3af70ccf-7b48-4816-96e4-a16fd7ae3379",
+              "name": "message",
+              "value": "={{ $json.message }}",
+              "type": "string"
+            },
+            {
+              "id": "14b0b19a-0be8-4c75-9c33-c7700541a142",
+              "name": "startTime",
+              "value": "={{ $json.startTime }}",
+              "type": "string"
+            },
+            {
+              "id": "79e3048c-e59f-4548-bf5f-39d792af108e",
+              "name": "endTime",
+              "value": "={{ $json.endTime }}",
+              "type": "string"
+            },
+            {
+              "id": "9b72eb1f-5910-4dc6-80ad-c66dc533b774",
+              "name": "propertyId",
+              "value": "={{ $json.propertyId }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc62cca-56fb-4e91-9ec4-58356c4e0d19",
+              "name": "sourceId",
+              "value": "={{ $json.sourceId }}",
+              "type": "number"
+            },
+            {
+              "id": "412ad186-bfaa-4749-b269-9e51914cf069",
+              "name": "path",
+              "value": "={{ $json.path }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1680,
+        528
+      ],
+      "id": "e2079b24-d1df-409e-a888-21acb051cde9",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "you are master agent that coordinates other AI Agents, use tools attached to provide answers and updates to user questions. "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -736,
+        816
+      ],
+      "id": "4fe0c69c-cf53-4aed-abd4-446e4384debb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "gpt-oss:20b",
+        "options": {
+          "numCtx": 32768
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        1008
+      ],
+      "id": "077195f9-5042-4a39-98e9-0eb9a078a58a",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "L2Deb5rFejaf6vae",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Organization/ListAssets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"searchText\": \"\",\n  \"organizationId\": \"{{ $json.orgid }}\"\n}  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1488,
+        176
+      ],
+      "id": "66bb082a-678d-4232-9dc0-4585fbf6147a",
+      "name": "AssetID",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3oxKYHCV8F9dMiTy",
+          "name": "Twin Thread"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e7b1c01c-1c41-44b1-b1e1-f8edae777fab",
+              "name": "orgid",
+              "value": "[0, 1, 2, 3, 4, 6, 7, 8]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2064,
+        64
+      ],
+      "id": "3710ccc0-3504-4869-a462-3be30bef7fe9",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1696,
+        64
+      ],
+      "id": "807ca1a5-c6cb-442a-842a-13137a2036c1",
+      "name": "Loop Over Items",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "orgid",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1872,
+        64
+      ],
+      "id": "366e9d3a-8ff9-416c-8efd-ca5f43ec8cb5",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "339a8609-2dae-427f-887a-146d777bc707",
+              "name": "assetId",
+              "value": "={{ $json.assetId }}",
+              "type": "number"
+            },
+            {
+              "id": "0a759872-802b-43a2-889d-ade91d4cee91",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "fb21c88b-29eb-4caf-898d-88ab296dd7a6",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "fc68d205-bb30-4d22-a29e-2d404e0ce3c6",
+              "name": "friendlyId",
+              "value": "={{ $json.friendlyId }}",
+              "type": "string"
+            },
+            {
+              "id": "ba78ba63-044e-43ee-9d63-fc443eaf0969",
+              "name": "parentId",
+              "value": "={{ $json.parentId }}",
+              "type": "string"
+            },
+            {
+              "id": "1df71196-639d-4a92-98dd-915c2da5f795",
+              "name": "organization",
+              "value": "={{ $json.organization }}",
+              "type": "string"
+            },
+            {
+              "id": "ce5ab315-350a-499f-aa8a-9ea78893fa9e",
+              "name": "orgid",
+              "value": "={{ $('Split Out').item.json.orgid }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1280,
+        176
+      ],
+      "id": "44e5ef48-8dec-4b92-a9d0-5f427798c9f9",
+      "name": "Edit Fields2",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "339a8609-2dae-427f-887a-146d777bc707",
+              "name": "assetId",
+              "value": "={{ $json.assetId }}",
+              "type": "number"
+            },
+            {
+              "id": "0a759872-802b-43a2-889d-ade91d4cee91",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "fb21c88b-29eb-4caf-898d-88ab296dd7a6",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "fc68d205-bb30-4d22-a29e-2d404e0ce3c6",
+              "name": "friendlyId",
+              "value": "={{ $json.friendlyId }}",
+              "type": "string"
+            },
+            {
+              "id": "ba78ba63-044e-43ee-9d63-fc443eaf0969",
+              "name": "parentId",
+              "value": "={{ $json.parentId }}",
+              "type": "string"
+            },
+            {
+              "id": "1df71196-639d-4a92-98dd-915c2da5f795",
+              "name": "organization",
+              "value": "={{ $json.organization }}",
+              "type": "string"
+            },
+            {
+              "id": "ce5ab315-350a-499f-aa8a-9ea78893fa9e",
+              "name": "orgid",
+              "value": "={{ $('Split Out').item.json.orgid }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1488,
+        -48
+      ],
+      "id": "8d1a72b4-ed37-4c89-ba2b-38ac65aa71c8",
+      "name": "Edit Fields3",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "password"
+            },
+            {
+              "name": "username",
+              "value": "krzysztof.supierz@se.com"
+            },
+            {
+              "name": "password",
+              "value": "Worksucs2024!"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2064,
+        -320
+      ],
+      "id": "75cb8bc9-14f4-46ec-b893-fc5b311bb575",
+      "name": "TT Token"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2560,
+        528
+      ],
+      "id": "722e1d37-9c7e-4f75-827f-3f43bb473e4b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "content": "## Get AssetID for all Compass Connected Equipment \n**orgId: [0, 1, 2, 3, 4, 6, 7, 8]",
+        "height": 480,
+        "width": 1056
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2128,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "4a907ad5-d15d-4723-bde1-440f73fd92fb",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Get Alarms \n",
+        "height": 320,
+        "width": 1056,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2128,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "e3b06b88-7059-474c-9694-16fd000d8f6e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "create",
+        "projectId": "p2tp4rlkpbqvhk2",
+        "table": "mhfsk85t1pimz1m",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -1488,
+        528
+      ],
+      "id": "6b506d35-313a-4092-9e3b-bf3047d7c10a",
+      "name": "Update Alarms Table1",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "KMAe2Uz4wy4yv3nq",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Get new Bearer Token\n",
+        "height": 320,
+        "width": 1056,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2128,
+        -448
+      ],
+      "typeVersion": 1,
+      "id": "71e25607-e23e-4a23-aa7b-ee4953f296b3",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This is specifically for n8n function node\nreturn items.map((item) => {\n  // Determine which data structure we're dealing with\n  const data = item.json || item;\n  \n  // Helper function to ensure proper defaults (0 for numbers, \"0\" for strings)\n  const getDefault = (value, isNumeric = false) => {\n    if (value === null || value === undefined || value === \"\") {\n      return isNumeric ? 0 : \"0\";\n    }\n    \n    if (isNumeric) {\n      const num = Number(value);\n      return isNaN(num) ? 0 : num;\n    }\n    \n    return value || \"0\"; // Make sure string values default to \"0\"\n  };\n  \n  // Create new object with all values defaulting to 0/\"0\" instead of empty\n  const processedData = {\n    assetId: getDefault(data.assetId, true),\n    ModuleID: getDefault(data.ModuleID),\n    propertyId: getDefault(data.propertyId),\n    Sensor: getDefault(data.Sensor),\n    valueRaw: getDefault(data.valueRaw),\n    units: getDefault(data.units),\n    description: getDefault(data.description),\n    timestamp: getDefault(data.timestamp)\n  };\n  \n  // Debug the output\n  console.log(\"Processed data:\", JSON.stringify(processedData));\n  \n  // Return in n8n expected format\n  return {\n    json: processedData\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1136,
+        992
+      ],
+      "id": "32af26d0-8f39-47df-9bee-235fbf38ea93",
+      "name": "Extract Table1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"AssetId\": \"{{ $json.assetId }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1472,
+        992
+      ],
+      "id": "46cf147b-18c8-4766-8f97-e8864c070766",
+      "name": "PropertyId",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3oxKYHCV8F9dMiTy",
+          "name": "Twin Thread"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/search/properties",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"SearchText\" : \"Health Score\",\n  \"isBase\": \"false\",\n  \"assetIds\":[582]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -912,
+        -48
+      ],
+      "id": "25790c17-95e6-48b5-90bc-7651a5e79c19",
+      "name": "PropertyName",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3oxKYHCV8F9dMiTy",
+          "name": "Twin Thread"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "17be1bcf-569f-4c41-89de-7f8e4eaeea91",
+              "name": "assetId",
+              "value": "={{ $json.propertyId }}",
+              "type": "number"
+            },
+            {
+              "id": "21ffea13-a5f4-4e31-a35b-4199ca7bb0d0",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "bb405f0c-411f-4f5a-8e6b-0c8d0c7ae889",
+              "name": "friendlyId",
+              "value": "={{ $json.friendlyId }}",
+              "type": "string"
+            },
+            {
+              "id": "cd8e4cbb-86e4-408d-b8c9-630609b80736",
+              "name": "timestamp",
+              "value": "={{ $json.timestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "7ea8fd15-d2c7-4e63-a292-29090e0b3479",
+              "name": "value",
+              "value": "={{ $json.value }}",
+              "type": "string"
+            },
+            {
+              "id": "f91f5244-3e14-406a-8d76-bcfdd9c79dbc",
+              "name": "units",
+              "value": "={{ $json.units }}",
+              "type": "string"
+            },
+            {
+              "id": "c9c71809-f586-4388-8618-f561378c5ec7",
+              "name": "path",
+              "value": "={{ $json.path }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -720,
+        -48
+      ],
+      "id": "fba64f0b-7aa2-4cd4-bae1-d9de590703a6",
+      "name": "ProperyNameTable"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "17be1bcf-569f-4c41-89de-7f8e4eaeea91",
+              "name": "assetId",
+              "value": "={{ $json.assetId }}",
+              "type": "number"
+            },
+            {
+              "id": "21ffea13-a5f4-4e31-a35b-4199ca7bb0d0",
+              "name": "ModuleID",
+              "value": "={{ $json.dataSourceName }}",
+              "type": "string"
+            },
+            {
+              "id": "ac6f9046-a9b3-4852-953f-4c61ee93a14b",
+              "name": "Sensor",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "c2ef4ba9-c62e-43c8-924d-2ad5d98ed15b",
+              "name": "valueRaw",
+              "value": "={{ $json.valueRaw }}",
+              "type": "string"
+            },
+            {
+              "id": "9bdc1190-185d-4d13-a44d-73ebb6f8b6d9",
+              "name": "units",
+              "value": "={{ $json.units }}",
+              "type": "string"
+            },
+            {
+              "id": "73548bac-28ff-4fd9-b986-39a68d4ae56c",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "e16c159f-2fd8-4454-961e-4aa2f8d3917f",
+              "name": "timestamp",
+              "value": "={{ $json.timestamp.slice(6).slice(0,13)}}",
+              "type": "string"
+            },
+            {
+              "id": "63655193-0d66-4778-92db-f9452471fa79",
+              "name": "propertyId",
+              "value": "={{ $json.propertyId }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1296,
+        992
+      ],
+      "id": "276a371b-3ecc-41b9-92e2-50983c064cce",
+      "name": "PropertyIdTable"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"PropertyList\": [\n       335602 \n    ],\n    \"StartTime\": \"2024-01-05T02:00:00.000Z\",\n    \"EndTime\": \"2025-09-27T19:12:43.600Z\",\n    \"MaxPoints\": 800,\n    \"SummaryType\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -912,
+        320
+      ],
+      "id": "648de95e-50bd-4268-939d-e0e0a1502ae4",
+      "name": "PropertyTrends",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3oxKYHCV8F9dMiTy",
+          "name": "Twin Thread"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Get PropertyId for Selected AssetId\n**Input: AssetId",
+        "height": 464,
+        "width": 1712,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2128,
+        784
+      ],
+      "typeVersion": 1,
+      "id": "67f312cd-a42c-42a5-ab61-887dcf351362",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Get PropertyName for Selected AssetId\n**input: \"SearchText\" : \"Health Score\",\n**input(optional): \"assetIds\":[assetId,assetId]",
+        "height": 336,
+        "width": 832
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1008,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "206cda72-f973-4b1a-b42f-c24840460f85",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Get PropertId Time Series Data\n**input: \"PropertyList\": [\n       335602,... \n    ],",
+        "height": 336,
+        "width": 832
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1008,
+        176
+      ],
+      "typeVersion": 1,
+      "id": "4482e59a-2b2c-47e6-a9a8-9b08d3885d94",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "getAll",
+        "projectId": "p2tp4rlkpbqvhk2",
+        "table": "mhfsk85t1pimz1m",
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -2080,
+        976
+      ],
+      "id": "6f77db51-c2c5-41cd-b815-1ccb8350277d",
+      "name": "GetAlarmsTable",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "HelVkQDfvhhim2Lq",
+          "name": "NocoDB Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "create",
+        "projectId": "p2tp4rlkpbqvhk2",
+        "table": "mxy7t2s0iqtj1mn",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -1280,
+        -48
+      ],
+      "id": "89de2882-d062-4f4a-9687-0e7915d26968",
+      "name": "UpdateIBTable",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "HelVkQDfvhhim2Lq",
+          "name": "NocoDB Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1712,
+        976
+      ],
+      "id": "311f4831-b255-4b0a-99da-47656b924948",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92646762-5e35-466e-90ac-7c4aa59ecffc",
+              "name": "assetId",
+              "value": "={{ $json.assetId }}",
+              "type": "number"
+            },
+            {
+              "id": "bec5188c-4165-45ab-8f8b-1214e7b09125",
+              "name": "ModuleID",
+              "value": "={{ $json.ModuleID }}",
+              "type": "string"
+            },
+            {
+              "id": "b7d8c016-9941-462c-a65b-a3cc2f0f70b9",
+              "name": "propertyId",
+              "value": "={{ $json.propertyId }}",
+              "type": "number"
+            },
+            {
+              "id": "3a9be6c3-bf33-4b21-b210-18ae4c894cf2",
+              "name": "Sensor",
+              "value": "={{ $json.Sensor }}",
+              "type": "string"
+            },
+            {
+              "id": "eb9c0a73-1b1b-4d3a-a72b-7dbd679c3a24",
+              "name": "valueRaw",
+              "value": "={{ $json.valueRaw }}",
+              "type": "string"
+            },
+            {
+              "id": "bca9029e-31c8-457a-8c7d-159bb7d1bcc6",
+              "name": "units",
+              "value": "={{ $json.units }}",
+              "type": "string"
+            },
+            {
+              "id": "7cfde5ab-ed33-4992-9d6e-5eb0bf851e1a",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "1b0d42b5-bbec-4982-8715-a37d2441ef64",
+              "name": "timestamp",
+              "value": "={{ $json.timestamp }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1472,
+        800
+      ],
+      "id": "21a4ce9a-c553-44dd-b4f1-dc0aa251725a",
+      "name": "PropertyIdAllTable1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92646762-5e35-466e-90ac-7c4aa59ecffc",
+              "name": "assetId",
+              "value": "={{ $json.assetId }}",
+              "type": "number"
+            },
+            {
+              "id": "bec5188c-4165-45ab-8f8b-1214e7b09125",
+              "name": "ModuleID",
+              "value": "={{ $json.ModuleID }}",
+              "type": "string"
+            },
+            {
+              "id": "b7d8c016-9941-462c-a65b-a3cc2f0f70b9",
+              "name": "propertyId",
+              "value": "={{ $json.propertyId }}",
+              "type": "number"
+            },
+            {
+              "id": "3a9be6c3-bf33-4b21-b210-18ae4c894cf2",
+              "name": "Sensor",
+              "value": "={{ $json.Sensor }}",
+              "type": "string"
+            },
+            {
+              "id": "eb9c0a73-1b1b-4d3a-a72b-7dbd679c3a24",
+              "name": "valueRaw",
+              "value": "={{ $json.valueRaw }}",
+              "type": "string"
+            },
+            {
+              "id": "bca9029e-31c8-457a-8c7d-159bb7d1bcc6",
+              "name": "units",
+              "value": "={{ $json.units }}",
+              "type": "string"
+            },
+            {
+              "id": "7cfde5ab-ed33-4992-9d6e-5eb0bf851e1a",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "1b0d42b5-bbec-4982-8715-a37d2441ef64",
+              "name": "timestamp",
+              "value": "={{ $json.timestamp }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        992
+      ],
+      "id": "59814947-e117-4cd7-a2bd-2d802c0b4187",
+      "name": "PropertyIdTempTable"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -1904,
+        976
+      ],
+      "id": "abe8fda8-51fe-4da6-9bb9-546d8cf77fa7",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the JSON data object directly from the first input item.\nconst dataObject = items[0].json;\n\n// --- VALIDATION SAFEGUARD ---\nif (!dataObject || !Array.isArray(dataObject.Timestamps) || !Array.isArray(dataObject.Values) || dataObject.Timestamps.length === 0) {\n  return [];\n}\n\n// --- DATA TRANSFORMATION ---\n// Combine Timestamps and Values into an {x, y} format.\nconst chartPoints = dataObject.Timestamps.map((timestamp, index) => {\n  return {\n    // Slice the timestamp string to get just the date part (YYYY-MM-DD).\n    x: timestamp.slice(0, 10),\n\n    // --- THIS IS THE NEW CHANGE ---\n    // Round the value to the nearest whole number to remove decimals.\n    y: Math.round(dataObject.Values[index])\n  };\n});\n\n// Prepare the final JSON structure for the QuickChart node.\nconst chartConfig = {\n  type: 'line',\n  data: {\n    datasets: [{\n      label: `Property ID: ${dataObject.PropertyId}`,\n      backgroundColor: 'rgba(54, 162, 235, 0.5)',\n      borderColor: 'rgb(54, 162, 235)',\n      fill: false,\n      data: chartPoints,\n      pointRadius: 2\n    }]\n  },\n  options: {\n    scales: {\n      x: {\n        type: 'time', \n        time: {\n          unit: 'day',\n          tooltipFormat: 'll'\n        },\n        title: {\n          display: true,\n          text: 'Date'\n        }\n      },\n      y: {\n        title: {\n          display: true,\n          text: 'Value'\n        }\n      }\n    }\n  }\n};\n\n// Return a new item with the chart configuration.\nreturn [{\n  json: {\n    chart: chartConfig\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -704,
+        320
+      ],
+      "id": "d576e327-1f30-4122-ac1d-692c64f34e65",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "chartType": "line",
+        "labelsUi": {
+          "labelsValues": [
+            {
+              "label": "={{ $json.chart.data.datasets[0].label }}"
+            }
+          ]
+        },
+        "data": "={{ $json.chart.data.datasets[0].data }}",
+        "chartOptions": {},
+        "datasetOptions": {}
+      },
+      "type": "n8n-nodes-base.quickChart",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        320
+      ],
+      "id": "498a2a1e-6cb3-4d94-88d5-521345326677",
+      "name": "QuickChart"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Alarms": {
+      "main": [
+        [
+          {
+            "node": "Extract Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Table": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Update Alarms Table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AssetID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AssetID": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Alarms",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TT Token",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GetAlarmsTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "UpdateIBTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Table1": {
+      "main": [
+        [
+          {
+            "node": "PropertyIdTempTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PropertyId": {
+      "main": [
+        [
+          {
+            "node": "PropertyIdTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PropertyName": {
+      "main": [
+        [
+          {
+            "node": "ProperyNameTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PropertyIdTable": {
+      "main": [
+        [
+          {
+            "node": "Extract Table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PropertyTrends": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetAlarmsTable": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "PropertyIdAllTable1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PropertyId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PropertyIdTempTable": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "QuickChart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ff33525f-26d6-4d82-8108-607875d13c41",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fbeb48c2c1a2d7fc18b33118bee3227ebdcd075ec4d862a06b60de5ffd2e87a3"
+  },
+  "id": "VYy0MHIaWThCNFuK",
+  "tags": []
+}

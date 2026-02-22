@@ -1,0 +1,30 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "model": "claude-3-5-sonnet-20241022",
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 2000
+        },
+        "text": "=Analizza questo allarme e fornisci una diagnosi dettagliata:\n\n**Allarme:**\n{{ $json.name || $json.message }}\n\n**Descrizione:**\n{{ $json.description || $json.messageText }}\n\n**Tipo:** {{ $json.type }}\n**Priorità:** {{ $json.priorityName }}\n**Asset:** {{ $json.name }}\n**Durata:** {{ $json.duration }} minuti\n**Data inizio:** {{ $json.startTime }}\n**Data fine:** {{ $json.endTime }}\n\n**Contesto RAG (se disponibile):**\n{{ $json.ragContext || 'Nessun contesto aggiuntivo trovato' }}\n\nFornisci:\n1. Causa probabile del problema\n2. Impatto sul sistema\n3. Azioni raccomandate\n4. Urgenza dell'intervento"
+      },
+      "id": "claude-ai-agent-node",
+      "name": "Claude AI Analysis",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        400
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "anthropic-credentials",
+          "name": "Anthropic Claude API"
+        }
+      },
+      "notes": "API Key: YOUR_ANTHROPIC_API_KEY_HERE"
+    }
+  ],
+  "connections": {}
+}

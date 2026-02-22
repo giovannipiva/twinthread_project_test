@@ -1,0 +1,188 @@
+{
+  "name": "HVAC Alarm Analyzer - Flow 2 SIMPLIFIED",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "trigger-simple",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [1024, 3152]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/Token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {"name": "grant_type", "value": "password"},
+            {"name": "username", "value": "giovanni.piva@se.com"},
+            {"name": "password", "value": "Lapolapo79!"}
+          ]
+        },
+        "options": {"proxy": ""}
+      },
+      "id": "token-simple",
+      "name": "Get Twinthread Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1232, 3152]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Search/AlertIndex",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "Authorization", "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"},
+            {"name": "Content-Type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"AlertRulesId\": null,\n  \"AlertTagIds\": [],\n  \"AlertTypeIds\": [],\n  \"AssetClassIds\": [],\n  \"AssetIds\": [],\n  \"AssetModelId\": null,\n  \"AssetTagIds\": [],\n  \"ColumnIds\": [],\n  \"Duration\": \"\",\n  \"EndTime\": \"{{ $now.toISO() }}\",\n  \"IsAssetActive\": true,\n  \"IsClassAndSearch\": false,\n  \"IsPaginated\": true,\n  \"IsTagAndSearch\": false,\n  \"MaxAlerts\": 1000,\n  \"count\": 1000,\n  \"MaxDuration\": null,\n  \"MinDuration\": null,\n  \"OrganizationId\": null,\n  \"ParentAssetId\": null,\n  \"Priority\": null,\n  \"QueryId\": \"custom\",\n  \"SearchId\": 37,\n  \"SearchText\": \"\",\n  \"ShouldIgnoreIsActive\": true,\n  \"ShouldIncludeInstantAlerts\": false,\n  \"Skip\": 0,\n  \"SortParameters\": [],\n  \"StartTime\": \"{{ $now.minus(12, 'hours').toISO() }}\",\n  \"Status\": null,\n  \"ThreadId\": null,\n  \"UseFavoriteAssets\": false,\n  \"UseV2Time\": null,\n  \"VerificationStatus\": \"None\",\n  \"VisibleFilters\": [\"searchText\", \"timeSelectEventStateId\", \"timeSelectEventTypeId\", \"timeSelectAssetId\", \"isActive\", \"duration\", \"startTime\", \"endTime\"]\n}\n",
+        "options": {"proxy": "", "timeout": 6000}
+      },
+      "id": "fetch-alarms-simple",
+      "name": "Fetch Last 12h Alarms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1456, 3152]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst data = items[0].json;\nconst alerts = data?.results?.alerts || [];\n\nif (alerts.length === 0) {\n  return [{json: {message: 'No alarms found'}}];\n}\n\nreturn alerts.map((alert, index) => ({\n  json: alert,\n  pairedItem: {item: index}\n}));"
+      },
+      "id": "parse-simple",
+      "name": "Parse Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 3152]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {"value1": "={{ $json.message || $json.type || '' }}", "operation": "contains", "value2": "HVAC"}
+          ]
+        }
+      },
+      "id": "filter-simple",
+      "name": "Filter HVAC Alarms",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [1904, 3152]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map((item, index) => {\n  const pathIds = item.json.pathIds || '';\n  const parts = pathIds.split('>').map(p => p.trim());\n  const assetId = parts.length >= 2 ? parseInt(parts[parts.length - 2]) : null;\n  const message = item.json.message || '';\n  const machineName = message.split(',')[0].trim();\n  \n  return {\n    json: {\n      alertId: item.json.alertId,\n      type: item.json.type,\n      message: item.json.message,\n      startTime: item.json.startTime,\n      assetId: assetId,\n      machineName: machineName,\n      pathIds: pathIds,\n      priority: item.json.priority\n    },\n    pairedItem: {item: index}\n  };\n});"
+      },
+      "id": "extract-simple",
+      "name": "Extract AssetId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2128, 3152]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/PropertyData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "Authorization", "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"},
+            {"name": "Content-Type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"AssetId\": {{ $json.assetId }}}",
+        "options": {"proxy": "", "timeout": 6000}
+      },
+      "id": "fetch-props-simple",
+      "name": "Fetch Properties",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2352, 3152]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst tokenItem = $('Get Twinthread Token').first();\nconst extractItem = $('Extract AssetId').first();\n\nreturn items.map((item, index) => {\n  const properties = Array.isArray(item.json) ? item.json : [];\n  const keywords = ['temp', 'temperature', 'humidity', 'alarm', 'rh'];\n  \n  const filtered = properties.filter(p => {\n    const name = (p.name || '').toLowerCase();\n    return keywords.some(k => name.includes(k));\n  });\n  \n  const alarmTime = new Date(extractItem.json.startTime);\n  const startTime = new Date(alarmTime.getTime() - 3600000);\n  const endTime = new Date(alarmTime.getTime() + 3600000);\n  \n  return {\n    json: {\n      alertId: extractItem.json.alertId,\n      assetId: extractItem.json.assetId,\n      machineName: extractItem.json.machineName,\n      propertyIds: filtered.map(p => p.propertyId),\n      properties: filtered,\n      startTime: startTime.toISOString(),\n      endTime: endTime.toISOString(),\n      alarmTime: alarmTime.toISOString()\n    },\n    pairedItem: {item: index}\n  };\n});"
+      },
+      "id": "calc-window-simple",
+      "name": "Calculate Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2576, 3152]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ttappusw.insight.connect.aveva.com/api/Asset/TrendData",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "Authorization", "value": "=Bearer {{ $('Get Twinthread Token').item.json.access_token }}"},
+            {"name": "Content-Type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"PropertyList\": {{ JSON.stringify($json.propertyIds) }}, \"StartTime\": \"{{ $json.startTime }}\", \"EndTime\": \"{{ $json.endTime }}\", \"MaxPoints\": 500, \"SummaryType\": 1}",
+        "options": {"proxy": "", "timeout": 6000}
+      },
+      "id": "fetch-data-simple",
+      "name": "Fetch Datapoints",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2800, 3152]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "=alarm_{{ $('Extract AssetId').item.json.alertId }}_{{ $now.toFormat('yyyyMMdd_HHmmss') }}.json"
+        }
+      },
+      "id": "save-simple",
+      "name": "Save Report",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [3024, 3152]
+    }
+  ],
+  "connections": {
+    "Every 12 Hours": {"main": [[{"node": "Get Twinthread Token", "type": "main", "index": 0}]]},
+    "Get Twinthread Token": {"main": [[{"node": "Fetch Last 12h Alarms", "type": "main", "index": 0}]]},
+    "Fetch Last 12h Alarms": {"main": [[{"node": "Parse Alerts", "type": "main", "index": 0}]]},
+    "Parse Alerts": {"main": [[{"node": "Filter HVAC Alarms", "type": "main", "index": 0}]]},
+    "Filter HVAC Alarms": {"main": [[{"node": "Extract AssetId", "type": "main", "index": 0}]]},
+    "Extract AssetId": {"main": [[{"node": "Fetch Properties", "type": "main", "index": 0}]]},
+    "Fetch Properties": {"main": [[{"node": "Calculate Window", "type": "main", "index": 0}]]},
+    "Calculate Window": {"main": [[{"node": "Fetch Datapoints", "type": "main", "index": 0}]]},
+    "Fetch Datapoints": {"main": [[{"node": "Save Report", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"}
+}

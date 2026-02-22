@@ -1,0 +1,78 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ai-agent-claude-001",
+      "name": "AI Agent Claude",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "claude-3-5-sonnet-20241022",
+        "options": {
+          "maxTokens": 2048,
+          "temperature": 0.7
+        }
+      },
+      "id": "anthropic-chat-model-001",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        500
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "PLACEHOLDER_CREDENTIAL_ID",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sei un esperto tecnico HVAC per datacenter.\n\nAnalizza questo allarme e fornisci raccomandazioni dettagliate.\n\n## DATI ALLARME\nMacchina: {{ $json.fullMachineName || 'N/A' }}\nMessaggio: {{ $json.message || 'N/A' }}\nSite: {{ $json.site || 'N/A' }}\nContainer: {{ $json.container || 'N/A' }}\nPriorità: {{ $json.priority || 'N/A' }}\nData: {{ $json.startTime || 'N/A' }}\n\n## DOCUMENTAZIONE RILEVANTE\n{{ $json.ragContext || 'Consulta i manuali BARD per informazioni su questo tipo di allarme.' }}\n\n## TASK\n1. Analizza la causa probabile dell'allarme\n2. Suggerisci azioni immediate da intraprendere\n3. Indica l'urgenza dell'intervento (Bassa/Media/Alta)\n4. Proponi follow-up raccomandato\n5. Se disponibili nei manuali, cita interventi simili precedenti\n\nRispondi in ITALIANO con formato strutturato e chiaro."
+      },
+      "id": "system-prompt-001",
+      "name": "System Prompt",
+      "type": "@n8n/n8n-nodes-langchain.promptTemplate",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Claude",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "System Prompt": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent Claude",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

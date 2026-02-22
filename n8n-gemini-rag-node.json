@@ -1,0 +1,67 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "AIzaSyBs6D19h08rKKcfw3BjH4_lkJCbx2dOvgw"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/5pogmuxj2js1\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/p6kly3oxbh7e\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/0mytcddc51pk\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/pyhasadb5scr\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/23ej616w8um1\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/1hwwfnbsl3he\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/nps9ygui6djh\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/8fmin974ep0y\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/nvq4tog1hc31\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/eztbuuc2iokw\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/xsjudjsj0khh\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"fileData\": {\n            \"fileUri\": \"files/91i3fgyhsswc\",\n            \"mimeType\": \"application/pdf\"\n          }\n        },\n        {\n          \"text\": \"You are an expert HVAC technician for datacenters.\\n\\nALARM DATA:\\nMachine: {{ $json.fullMachineName || 'N/A' }}\\nMessage: {{ $json.message || 'N/A' }}\\nSite: {{ $json.site || 'N/A' }}\\nContainer: {{ $json.container || 'N/A' }}\\nPriority: {{ $json.priority || 'N/A' }}\\nStart Time: {{ $json.startTime || 'N/A' }}\\n\\nBased on the BARD manuals and work order reports provided above, analyze this alarm.\\n\\nTASKS:\\n1. Identify the probable cause\\n2. Suggest immediate actions\\n3. Indicate urgency level (Low/Medium/High)\\n4. Recommend follow-up\\n5. Reference similar past interventions if found in work orders\\n\\nRespond in ENGLISH with clear, structured format.\"\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"temperature\": 0.7,\n    \"maxOutputTokens\": 2048,\n    \"topP\": 0.95\n  }\n}",
+        "options": {}
+      },
+      "id": "gemini-rag-query-001",
+      "name": "Gemini RAG Query",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Gemini response text\nconst response = $input.item.json;\n\nlet analysisText = '';\n\nif (response?.candidates?.[0]?.content?.parts?.[0]?.text) {\n  analysisText = response.candidates[0].content.parts[0].text;\n} else {\n  analysisText = 'No analysis generated';\n}\n\nreturn [{\n  json: {\n    ...($input.item.json),\n    gemini_analysis: analysisText,\n    model: 'gemini-1.5-pro',\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "parse-gemini-response-001",
+      "name": "Parse Gemini Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Gemini RAG Query": {
+      "main": [
+        [
+          {
+            "node": "Parse Gemini Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
